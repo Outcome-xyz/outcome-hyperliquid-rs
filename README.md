@@ -52,7 +52,7 @@ outcome-hip4 = { git = "https://github.com/Outcome-xyz/outcome-hyperliquid-rs", 
 
 ## Mobile bindings
 
-Swift and Kotlin apps can build and sign HIP-4 orders on-device. Use the bindings to format outcome prices, build single or batch orders, modify or cancel orders, and sign the resulting action with an approved agent key. For agent and builder-fee approvals, the SDK prepares the action and digest for the owner’s wallet to sign.
+Swift and Kotlin apps can build and sign HIP-4 orders on-device. Use the bindings to format outcome prices, build single or batch orders, modify or cancel orders, and sign the resulting action with an approved agent key. For agent and builder-fee approvals and USDC withdrawals, the SDK prepares the action and digest for the owner’s wallet to sign.
 
 Your app fetches markets and prices, stores the agent key, supplies a fresh nonce, submits the signed action to Hyperliquid, and tracks fills and balances. New orders include Outcome’s builder and the SDK sub-builder with a **0% builder fee** by default. See [builder and sub-builder codes](#builder-and-sub-builder-codes).
 

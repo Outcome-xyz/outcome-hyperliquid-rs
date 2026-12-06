@@ -56,7 +56,7 @@ For your first signed testnet order, follow the [testnet account setup guide](ht
 
 Retail orders require the following:
 
-1. **A funded account.** This is the address that holds balances and positions. Fund it in the Hyperliquid app: the SDK has no deposit, transfer or withdrawal actions yet.
+1. **A funded account.** This is the address that holds balances and positions. Fund it in the Hyperliquid app: the SDK has no deposit or transfer actions. For wallet integrations, `actions::SendToEvmWithData::usdc` builds a USDC withdrawal through Circle CCTP and its EIP-712 digest for the owner wallet to sign.
 2. **A key that signs for it.** Use either the account's own key or an API wallet (agent) the account has approved. Approve agents once per network in the Hyperliquid app. For wallet integrations, `actions::ApproveAgent` builds the approval and its EIP-712 digest. Your app handles owner-wallet signing and submission. Use the account wallet for builder-fee approvals.
 3. **A signing callback.** For a key held in the process, enable `local-signer` and use `LocalSigner`. For a hardware wallet, HSM or custodian, write a closure that returns `Signature::from_parts(r, s, v)`. Either way, the client recovers the signer before posting.
 

@@ -1,0 +1,1487 @@
+{
+  "generatedBy": "crates/hip4/tests/parity/hip4/generate-send-to-evm-vectors.mjs",
+  "regenerateWith": "just parity::hip4-update",
+  "sdk": "1.4.0",
+  "viem": "2.48.1",
+  "note": "Generated offline: no request leaves the machine. The key is a throwaway test key; never fund it. Do not edit by hand.",
+  "keys": {
+    "userPrivateKey": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "userAddress": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A"
+  },
+  "vectors": [
+    {
+      "name": "sendUsdcToEvm 2.00 to domain 3, Arbitrum, the $2 minimum (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "2.00",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "destinationChainId": 3,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "2.00",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "destinationDomain": 3,
+        "gasLimit": 350000,
+        "nonce": 1794400100000
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "2.00",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 3,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100000
+        }
+      },
+      "digest": "0x177348cee94e8c97a9515b304076b3776b0f23e2b610b1d90faf98c67286079c",
+      "signatureHex": "0xfde911419796b44a612648d0157ceae4d49a0034e82e5e1bb81ffc57a19a46361fbd02906bb460637f9f4b9510c0a72e902d54d9c50e88c03b3dfcc1f3f58f171b",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "2.00",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 3,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100000
+        },
+        "nonce": 1794400100000,
+        "signature": {
+          "r": "0xfde911419796b44a612648d0157ceae4d49a0034e82e5e1bb81ffc57a19a4636",
+          "s": "0x1fbd02906bb460637f9f4b9510c0a72e902d54d9c50e88c03b3dfcc1f3f58f17",
+          "v": 27
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "2.00",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "addressEncoding": "hex",
+        "destinationChainId": 3,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100000
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"2.00\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x6967d7acd1ec5f210e9590666498e0cc5d13a843\",\"addressEncoding\":\"hex\",\"destinationChainId\":3,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100000}",
+      "signature": {
+        "r": "0xfde911419796b44a612648d0157ceae4d49a0034e82e5e1bb81ffc57a19a4636",
+        "s": "0x1fbd02906bb460637f9f4b9510c0a72e902d54d9c50e88c03b3dfcc1f3f58f17",
+        "v": 27
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 9.79 to domain 0, Ethereum, checksummed recipient (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "9.79",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "destinationChainId": 0,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "9.79",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "destinationDomain": 0,
+        "gasLimit": 350000,
+        "nonce": 1794400100001
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "9.79",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 0,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100001
+        }
+      },
+      "digest": "0xc53232931892879c2fbb47415e744bd1f0d94bf2402c85e9a109e1f3d7c0d262",
+      "signatureHex": "0xd74906490615b124114bfdd2f288552dac0527be15c798ace93474831a3b72bd4f43f02a1a587246fb56f6f6704d782e3c643a379df543041169ea6e36a3b0011b",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "9.79",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 0,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100001
+        },
+        "nonce": 1794400100001,
+        "signature": {
+          "r": "0xd74906490615b124114bfdd2f288552dac0527be15c798ace93474831a3b72bd",
+          "s": "0x4f43f02a1a587246fb56f6f6704d782e3c643a379df543041169ea6e36a3b001",
+          "v": 27
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "9.79",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "addressEncoding": "hex",
+        "destinationChainId": 0,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100001
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"9.79\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A\",\"addressEncoding\":\"hex\",\"destinationChainId\":0,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100001}",
+      "signature": {
+        "r": "0xd74906490615b124114bfdd2f288552dac0527be15c798ace93474831a3b72bd",
+        "s": "0x4f43f02a1a587246fb56f6f6704d782e3c643a379df543041169ea6e36a3b001",
+        "v": 27
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 1234.56 to domain 6, Base (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "1234.56",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "destinationChainId": 6,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "1234.56",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "destinationDomain": 6,
+        "gasLimit": 350000,
+        "nonce": 1794400100002
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "1234.56",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 6,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100002
+        }
+      },
+      "digest": "0x374d7ce939e26b3c86a9209cf2516dbf0adf3cfb7f516e916c1145b9d1725ee0",
+      "signatureHex": "0x15ca7ccf5267ad7a5dbbd3b541777931e602ef96ae0e52420bb36b1318cdb8f96a6b3a0ef43278896f03e04db92d3af376dee298f0415d50f47313e8ce42d2d91b",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "1234.56",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 6,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100002
+        },
+        "nonce": 1794400100002,
+        "signature": {
+          "r": "0x15ca7ccf5267ad7a5dbbd3b541777931e602ef96ae0e52420bb36b1318cdb8f9",
+          "s": "0x6a6b3a0ef43278896f03e04db92d3af376dee298f0415d50f47313e8ce42d2d9",
+          "v": 27
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "1234.56",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "addressEncoding": "hex",
+        "destinationChainId": 6,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100002
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"1234.56\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x6967d7acd1ec5f210e9590666498e0cc5d13a843\",\"addressEncoding\":\"hex\",\"destinationChainId\":6,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100002}",
+      "signature": {
+        "r": "0x15ca7ccf5267ad7a5dbbd3b541777931e602ef96ae0e52420bb36b1318cdb8f9",
+        "s": "0x6a6b3a0ef43278896f03e04db92d3af376dee298f0415d50f47313e8ce42d2d9",
+        "v": 27
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 15.40 to domain 2, OP Mainnet (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "15.40",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "destinationChainId": 2,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "15.40",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "destinationDomain": 2,
+        "gasLimit": 350000,
+        "nonce": 1794400100003
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "15.40",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 2,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100003
+        }
+      },
+      "digest": "0xd950ce275f7de8ffd3a5bc442f3bcc0b6a1728740dd2f1a340608abfce80fb90",
+      "signatureHex": "0x8c312e005726a6ebc361e5f6d121b3070091cc8b14a0ed539c9536d73a58d96d370985c663eebd1245d50844e551617bf9719594e0a5a278a05354bebd79ef851c",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "15.40",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 2,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100003
+        },
+        "nonce": 1794400100003,
+        "signature": {
+          "r": "0x8c312e005726a6ebc361e5f6d121b3070091cc8b14a0ed539c9536d73a58d96d",
+          "s": "0x370985c663eebd1245d50844e551617bf9719594e0a5a278a05354bebd79ef85",
+          "v": 28
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "15.40",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "addressEncoding": "hex",
+        "destinationChainId": 2,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100003
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"15.40\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A\",\"addressEncoding\":\"hex\",\"destinationChainId\":2,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100003}",
+      "signature": {
+        "r": "0x8c312e005726a6ebc361e5f6d121b3070091cc8b14a0ed539c9536d73a58d96d",
+        "s": "0x370985c663eebd1245d50844e551617bf9719594e0a5a278a05354bebd79ef85",
+        "v": 28
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 100.00 to domain 10, Unichain (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "100.00",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "destinationChainId": 10,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "100.00",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "destinationDomain": 10,
+        "gasLimit": 350000,
+        "nonce": 1794400100004
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "100.00",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 10,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100004
+        }
+      },
+      "digest": "0xe92b93865b77b75fddc0043c46166f992e5fb8c2fa43e68b5ce4c858edbd63a3",
+      "signatureHex": "0x5caeb3202d65b2f8657580a8ade3619a00c9845f45f98507bd55748f65d52b3033e30ad335d553cda1c8c63eeb2e1627c701b3f9d71d1a4af22b9428d2037c051b",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "100.00",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 10,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100004
+        },
+        "nonce": 1794400100004,
+        "signature": {
+          "r": "0x5caeb3202d65b2f8657580a8ade3619a00c9845f45f98507bd55748f65d52b30",
+          "s": "0x33e30ad335d553cda1c8c63eeb2e1627c701b3f9d71d1a4af22b9428d2037c05",
+          "v": 27
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "100.00",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "addressEncoding": "hex",
+        "destinationChainId": 10,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100004
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"100.00\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x6967d7acd1ec5f210e9590666498e0cc5d13a843\",\"addressEncoding\":\"hex\",\"destinationChainId\":10,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100004}",
+      "signature": {
+        "r": "0x5caeb3202d65b2f8657580a8ade3619a00c9845f45f98507bd55748f65d52b30",
+        "s": "0x33e30ad335d553cda1c8c63eeb2e1627c701b3f9d71d1a4af22b9428d2037c05",
+        "v": 27
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 0.01 to domain 11, Linea (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "0.01",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "destinationChainId": 11,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "0.01",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "destinationDomain": 11,
+        "gasLimit": 350000,
+        "nonce": 1794400100005
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "0.01",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 11,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100005
+        }
+      },
+      "digest": "0xa4c119b5bdf401c44e172e0c7506f811af968b14aec4e88b99b543d6dd2e6209",
+      "signatureHex": "0x40a3268e758aab6b24ef4a140d84a3e8bc44fd0e571c166fe20752d66809a8701c4e94e27ee4f57f5bc385f7f99223837787726fb3b3db1917cc1bc60ea9e71a1c",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "0.01",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 11,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100005
+        },
+        "nonce": 1794400100005,
+        "signature": {
+          "r": "0x40a3268e758aab6b24ef4a140d84a3e8bc44fd0e571c166fe20752d66809a870",
+          "s": "0x1c4e94e27ee4f57f5bc385f7f99223837787726fb3b3db1917cc1bc60ea9e71a",
+          "v": 28
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "0.01",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "addressEncoding": "hex",
+        "destinationChainId": 11,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100005
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"0.01\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x6967d7acd1ec5f210e9590666498e0cc5d13a843\",\"addressEncoding\":\"hex\",\"destinationChainId\":11,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100005}",
+      "signature": {
+        "r": "0x40a3268e758aab6b24ef4a140d84a3e8bc44fd0e571c166fe20752d66809a870",
+        "s": "0x1c4e94e27ee4f57f5bc385f7f99223837787726fb3b3db1917cc1bc60ea9e71a",
+        "v": 28
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 250000.99 to domain 14, World Chain (mainnet)",
+      "signedBy": "user",
+      "isMainnet": true,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "250000.99",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "destinationChainId": 14,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "250000.99",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "destinationDomain": 14,
+        "gasLimit": 350000,
+        "nonce": 1794400100006
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 42161,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "250000.99",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 14,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100006
+        }
+      },
+      "digest": "0xacb11833dd65acc9e5c8771d76d058f9a2cccd3cf295a5ca7b08733f404efd8e",
+      "signatureHex": "0x10794f043555cb8f6e33cf431de98aaaf35197a4c726d0abcfed8775522746333e8752a29406a93873d1ad83518f98bd10f7ac3d7626ae55d5f10890eb62fd201c",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0xa4b1",
+          "hyperliquidChain": "Mainnet",
+          "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+          "amount": "250000.99",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 14,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100006
+        },
+        "nonce": 1794400100006,
+        "signature": {
+          "r": "0x10794f043555cb8f6e33cf431de98aaaf35197a4c726d0abcfed877552274633",
+          "s": "0x3e8752a29406a93873d1ad83518f98bd10f7ac3d7626ae55d5f10890eb62fd20",
+          "v": 28
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0xa4b1",
+        "hyperliquidChain": "Mainnet",
+        "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+        "amount": "250000.99",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "addressEncoding": "hex",
+        "destinationChainId": 14,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100006
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0xa4b1\",\"hyperliquidChain\":\"Mainnet\",\"token\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"250000.99\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A\",\"addressEncoding\":\"hex\",\"destinationChainId\":14,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100006}",
+      "signature": {
+        "r": "0x10794f043555cb8f6e33cf431de98aaaf35197a4c726d0abcfed877552274633",
+        "s": "0x3e8752a29406a93873d1ad83518f98bd10f7ac3d7626ae55d5f10890eb62fd20",
+        "v": 28
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 2.00 to domain 3, Arbitrum Sepolia, the $2 minimum (testnet)",
+      "signedBy": "user",
+      "isMainnet": false,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "2.00",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "destinationChainId": 3,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "2.00",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "destinationDomain": 3,
+        "gasLimit": 350000,
+        "nonce": 1794400100007
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 421614,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "2.00",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 3,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100007
+        }
+      },
+      "digest": "0x4b66d1305f89d89196671e14c6d1912d82a7dd01d8ba1238f03919711eda3880",
+      "signatureHex": "0x33e0227693bc1a66c3f18258630b3b3934865b716fe8c8c64b4133d09d3cb3c14558c3e5e7eb44b04a520f79fd9c71490ae8b9d40ab6199b356becf7d1756ee71c",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0x66eee",
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "2.00",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 3,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100007
+        },
+        "nonce": 1794400100007,
+        "signature": {
+          "r": "0x33e0227693bc1a66c3f18258630b3b3934865b716fe8c8c64b4133d09d3cb3c1",
+          "s": "0x4558c3e5e7eb44b04a520f79fd9c71490ae8b9d40ab6199b356becf7d1756ee7",
+          "v": 28
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0x66eee",
+        "hyperliquidChain": "Testnet",
+        "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+        "amount": "2.00",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "addressEncoding": "hex",
+        "destinationChainId": 3,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100007
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Testnet\",\"token\":\"USDC:0xeb62eee3685fc4c43992febcd9e75443\",\"amount\":\"2.00\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x6967d7acd1ec5f210e9590666498e0cc5d13a843\",\"addressEncoding\":\"hex\",\"destinationChainId\":3,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100007}",
+      "signature": {
+        "r": "0x33e0227693bc1a66c3f18258630b3b3934865b716fe8c8c64b4133d09d3cb3c1",
+        "s": "0x4558c3e5e7eb44b04a520f79fd9c71490ae8b9d40ab6199b356becf7d1756ee7",
+        "v": 28
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 50.25 to domain 0, Sepolia, checksummed recipient (testnet)",
+      "signedBy": "user",
+      "isMainnet": false,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "50.25",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "destinationChainId": 0,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "50.25",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "destinationDomain": 0,
+        "gasLimit": 350000,
+        "nonce": 1794400100008
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 421614,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "50.25",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 0,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100008
+        }
+      },
+      "digest": "0xbf4a5d3c2c8496bdbfb7ecb275ed06b6cb40061c926d36a0531d0b3c8f780fa7",
+      "signatureHex": "0x66927b07d50f2098f1281cfd9276d17be50abe23d6f65ab97f45f2c544d27d5a13477db1bc9e63f05b26e205a527c255978368544b16eea6150cb55f4f9bfdc91b",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0x66eee",
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "50.25",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 0,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100008
+        },
+        "nonce": 1794400100008,
+        "signature": {
+          "r": "0x66927b07d50f2098f1281cfd9276d17be50abe23d6f65ab97f45f2c544d27d5a",
+          "s": "0x13477db1bc9e63f05b26e205a527c255978368544b16eea6150cb55f4f9bfdc9",
+          "v": 27
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0x66eee",
+        "hyperliquidChain": "Testnet",
+        "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+        "amount": "50.25",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "addressEncoding": "hex",
+        "destinationChainId": 0,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100008
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Testnet\",\"token\":\"USDC:0xeb62eee3685fc4c43992febcd9e75443\",\"amount\":\"50.25\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A\",\"addressEncoding\":\"hex\",\"destinationChainId\":0,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100008}",
+      "signature": {
+        "r": "0x66927b07d50f2098f1281cfd9276d17be50abe23d6f65ab97f45f2c544d27d5a",
+        "s": "0x13477db1bc9e63f05b26e205a527c255978368544b16eea6150cb55f4f9bfdc9",
+        "v": 27
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 7.10 to domain 6, Base Sepolia (testnet)",
+      "signedBy": "user",
+      "isMainnet": false,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "7.10",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "destinationChainId": 6,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "7.10",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "destinationDomain": 6,
+        "gasLimit": 350000,
+        "nonce": 1794400100009
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 421614,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "7.10",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 6,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100009
+        }
+      },
+      "digest": "0xb3de41aec2607361893a84d0d0dacdea9a6fe97b8393e3f755e206930a4f31f3",
+      "signatureHex": "0xd9c7a76983ebbaffe7238d0862dfbe99da2684cab29f61917202386437f4366f1c87a3500b0b62126bc2e8af3f6ecdc1b1862ff6c5fcb329246b5c131cc5bec01c",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0x66eee",
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "7.10",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+          "addressEncoding": "hex",
+          "destinationChainId": 6,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100009
+        },
+        "nonce": 1794400100009,
+        "signature": {
+          "r": "0xd9c7a76983ebbaffe7238d0862dfbe99da2684cab29f61917202386437f4366f",
+          "s": "0x1c87a3500b0b62126bc2e8af3f6ecdc1b1862ff6c5fcb329246b5c131cc5bec0",
+          "v": 28
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0x66eee",
+        "hyperliquidChain": "Testnet",
+        "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+        "amount": "7.10",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x6967d7acd1ec5f210e9590666498e0cc5d13a843",
+        "addressEncoding": "hex",
+        "destinationChainId": 6,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100009
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Testnet\",\"token\":\"USDC:0xeb62eee3685fc4c43992febcd9e75443\",\"amount\":\"7.10\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x6967d7acd1ec5f210e9590666498e0cc5d13a843\",\"addressEncoding\":\"hex\",\"destinationChainId\":6,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100009}",
+      "signature": {
+        "r": "0xd9c7a76983ebbaffe7238d0862dfbe99da2684cab29f61917202386437f4366f",
+        "s": "0x1c87a3500b0b62126bc2e8af3f6ecdc1b1862ff6c5fcb329246b5c131cc5bec0",
+        "v": 28
+      }
+    },
+    {
+      "name": "sendUsdcToEvm 3.33 to domain 2, OP Sepolia (testnet)",
+      "signedBy": "user",
+      "isMainnet": false,
+      "input": {
+        "call": "wallet.sendUsdcToEvm",
+        "params": {
+          "amount": "3.33",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "destinationChainId": 2,
+          "gasLimit": 350000,
+          "data": "0x",
+          "sourceDex": "spot",
+          "addressEncoding": "hex"
+        }
+      },
+      "coreInput": {
+        "kind": "sendUsdcToEvm",
+        "amount": "3.33",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "destinationDomain": 2,
+        "gasLimit": 350000,
+        "nonce": 1794400100010
+      },
+      "typedData": {
+        "domain": {
+          "name": "HyperliquidSignTransaction",
+          "version": "1",
+          "chainId": 421614,
+          "verifyingContract": "0x0000000000000000000000000000000000000000"
+        },
+        "types": {
+          "HyperliquidTransaction:SendToEvmWithData": [
+            {
+              "name": "hyperliquidChain",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "string"
+            },
+            {
+              "name": "sourceDex",
+              "type": "string"
+            },
+            {
+              "name": "destinationRecipient",
+              "type": "string"
+            },
+            {
+              "name": "addressEncoding",
+              "type": "string"
+            },
+            {
+              "name": "destinationChainId",
+              "type": "uint32"
+            },
+            {
+              "name": "gasLimit",
+              "type": "uint64"
+            },
+            {
+              "name": "data",
+              "type": "bytes"
+            },
+            {
+              "name": "nonce",
+              "type": "uint64"
+            }
+          ]
+        },
+        "primaryType": "HyperliquidTransaction:SendToEvmWithData",
+        "message": {
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "3.33",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 2,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100010
+        }
+      },
+      "digest": "0xe6cc50154186ff24b7afc572082ce7cd1c8a5bee3a5ba0fa1e234e2211c95444",
+      "signatureHex": "0x6c3b69b5635d15c2a6b29d116d5f44a522e992457a6b60f0cdceb9207a2e415569e5910e8cc4d0505831081be27c368053b26ad0fbb5b4b51edd37f972f474fb1b",
+      "request": {
+        "action": {
+          "type": "sendToEvmWithData",
+          "signatureChainId": "0x66eee",
+          "hyperliquidChain": "Testnet",
+          "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+          "amount": "3.33",
+          "sourceDex": "spot",
+          "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+          "addressEncoding": "hex",
+          "destinationChainId": 2,
+          "gasLimit": 350000,
+          "data": "0x",
+          "nonce": 1794400100010
+        },
+        "nonce": 1794400100010,
+        "signature": {
+          "r": "0x6c3b69b5635d15c2a6b29d116d5f44a522e992457a6b60f0cdceb9207a2e4155",
+          "s": "0x69e5910e8cc4d0505831081be27c368053b26ad0fbb5b4b51edd37f972f474fb",
+          "v": 27
+        }
+      },
+      "action": {
+        "type": "sendToEvmWithData",
+        "signatureChainId": "0x66eee",
+        "hyperliquidChain": "Testnet",
+        "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443",
+        "amount": "3.33",
+        "sourceDex": "spot",
+        "destinationRecipient": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "addressEncoding": "hex",
+        "destinationChainId": 2,
+        "gasLimit": 350000,
+        "data": "0x",
+        "nonce": 1794400100010
+      },
+      "actionJson": "{\"type\":\"sendToEvmWithData\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Testnet\",\"token\":\"USDC:0xeb62eee3685fc4c43992febcd9e75443\",\"amount\":\"3.33\",\"sourceDex\":\"spot\",\"destinationRecipient\":\"0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A\",\"addressEncoding\":\"hex\",\"destinationChainId\":2,\"gasLimit\":350000,\"data\":\"0x\",\"nonce\":1794400100010}",
+      "signature": {
+        "r": "0x6c3b69b5635d15c2a6b29d116d5f44a522e992457a6b60f0cdceb9207a2e4155",
+        "s": "0x69e5910e8cc4d0505831081be27c368053b26ad0fbb5b4b51edd37f972f474fb",
+        "v": 27
+      }
+    }
+  ]
+}

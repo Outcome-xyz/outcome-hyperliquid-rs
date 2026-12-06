@@ -1,5 +1,6 @@
 // The generated Kotlin API, run against both reference vector sets (the Hyperliquid Python
-// SDK's and `@outcome.xyz/hip4` 1.4.0's), on the JVM (host library) and on an Android device.
+// SDK's and `@outcome.xyz/hip4` 1.4.0's, including the web app's USDC withdrawal), on the JVM
+// (host library) and on an Android device.
 //
 // The vector files are collected by the `collectVectors` Gradle task; nothing here is a
 // hand-copied expected value. The agent key is the throwaway test key the vector files name.
@@ -21,16 +22,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 
 object VectorChecks {
-    /** The generators' counts: Python l1 + userSigned, hip4 l1, hip4 userSigned, prices. */
+    /** The generators' counts: Python l1 + userSigned, hip4 l1, userSigned, prices, sendToEvm. */
     const val PYTHON_L1 = 36
     const val PYTHON_USER_SIGNED = 12
     const val HIP4_L1 = 42
     const val HIP4_USER_SIGNED = 12
     const val HIP4_PRICES = 53
-    const val TOTAL = PYTHON_L1 + PYTHON_USER_SIGNED + HIP4_L1 + HIP4_USER_SIGNED + HIP4_PRICES
+    const val HIP4_SEND_TO_EVM = 11
+    const val TOTAL = PYTHON_L1 + PYTHON_USER_SIGNED + HIP4_L1 + HIP4_USER_SIGNED + HIP4_PRICES + HIP4_SEND_TO_EVM
 
     /**
-     * Every vector of the four files, read through [read] (a file name to its text). Returns
+     * Every vector of the five files, read through [read] (a file name to its text). Returns
      * the number of vectors checked; a file with another count than its generator's fails.
      */
     fun runAll(read: (String) -> String): Int {
@@ -64,6 +66,31 @@ object VectorChecks {
         }
         assertEquals("price-format.json", HIP4_PRICES, prices.size)
         total += prices.size
+
+        // The web app's USDC withdrawals: the action JSON byte for byte, the digest, and the
+        // web wallet's signature recovering to the account over that digest.
+        val sendToEvmFile = JSONObject(read("send-to-evm.json"))
+        val user = string(obj(sendToEvmFile, "keys"), "userAddress").lowercase()
+        val sendToEvm = objects(sendToEvmFile, "vectors")
+        for (vector in sendToEvm) {
+            val name = string(vector, "name")
+            val core = obj(vector, "coreInput")
+            val built = sendUsdcToEvmTypedData(
+                string(core, "amount"),
+                string(core, "destinationRecipient"),
+                uint32(core, "destinationDomain"),
+                uint64(core, "gasLimit"),
+                uint64(core, "nonce"),
+                network(vector),
+            )
+            assertEquals("$name: action", string(vector, "actionJson"), built.actionJson)
+            assertEquals("$name: digest", string(vector, "digest"), built.digest)
+            val signature = bytes(string(vector, "signatureHex").removePrefix("0x"))
+            val digest = bytes(built.digest.removePrefix("0x"))
+            assertEquals("$name: recovers", user, recoverAddress(signature, digest))
+        }
+        assertEquals("send-to-evm.json", HIP4_SEND_TO_EVM, sendToEvm.size)
+        total += sendToEvm.size
 
         return total
     }

@@ -1,6 +1,6 @@
 # HIP-4 mobile bindings
 
-Build trading actions and sign them offline from Swift or Kotlin. Your app stores the key, allocates the nonce and posts the signed action. For agent and builder-fee approvals, the bindings return the action JSON and EIP-712 digest for the owner wallet to sign. They also format outcome prices.
+Build trading actions and sign them offline from Swift or Kotlin. Your app stores the key, allocates the nonce and posts the signed action. For agent and builder-fee approvals and for USDC withdrawals, the bindings return the action JSON and EIP-712 digest for the owner wallet to sign. They also format outcome prices.
 
 ## Swift package
 
@@ -24,7 +24,9 @@ Import `xyz.outcome.hip4`. The library targets API 28 and later. The ABI filter 
 
 ## Sign an agent action
 
-Pass wire JSON from an action builder, a fresh nonce, the network and an approved agent’s 32-byte secp256k1 key. `signAgentAction` accepts order, cancel, modify, set-referrer and agent-set-abstraction actions up to 256 KiB. It signs with no vault or expiry. Wallet approvals require the account wallet to sign their typed data separately.
+Pass wire JSON from an action builder, a fresh nonce, the network and an approved agent’s 32-byte secp256k1 key. `signAgentAction` accepts order, cancel, modify, set-referrer and agent-set-abstraction actions up to 256 KiB. It signs with no vault or expiry. Wallet approvals and withdrawals require the account wallet to sign their typed data separately.
+
+`sendUsdcToEvmTypedData` builds a USDC withdrawal from the account's spot balance to an EVM chain through Circle CCTP, as the Outcome web app sends it. Pass the amount text, the recipient address, the destination's CCTP domain (3 for Arbitrum, 0 for Ethereum; not the EVM chain ID), a HyperEVM gas limit (the web uses 350000), a fresh nonce and the network. The amount and recipient are signed exactly as written.
 
 Action builders enforce the same 256 KiB encoded JSON limit as the agent signer. An oversized batch returns an input-size error during construction.
 
