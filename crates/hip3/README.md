@@ -13,6 +13,8 @@ Add this to `Cargo.toml` for market discovery and blocking HTTP reads:
 outcome-hip3 = "0.1.0"
 ```
 
+HTTP reads and streams connect over TLS with post-quantum key exchange (`X25519MLKEM768`, rustls over aws-lc-rs). Building them needs a C compiler.
+
 ## Example
 
 From the workspace root, query the `xyz` DEX on mainnet without a wallet:
