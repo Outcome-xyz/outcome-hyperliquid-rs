@@ -43,6 +43,8 @@ outcome-hip4 = "0.1.0"
 
 Use `outcome-hip3 = "0.1.0"` for HIP-3 market data. Cargo pulls in `outcome-hip` for either crate. Add `outcome-hip = "0.1.0"` directly if you use the shared protocol or signing APIs on their own.
 
+Both crates enable HTTP by default, which builds TLS with aws-lc-rs: the build compiles C, so it needs a C compiler. With `default-features = false` the crates work offline and link no TLS.
+
 If your project uses Git dependencies, you can select the GitHub release tag:
 
 ```toml

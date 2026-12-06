@@ -40,6 +40,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Post a verified signed request | `http` + `verification` | `exchange::Transport` |
 | Sign with an in-process key | `local-signer` | `signing::LocalSigner` |
 
+`http` and `ws` connect over TLS with post-quantum key exchange (`X25519MLKEM768`, rustls over aws-lc-rs). Building either needs a C compiler.
+
 ## Signing L1 actions
 
 `l1_action_digest` hashes the MessagePack action and its `Context` (nonce, optional vault and expiry), then binds that hash to the network through an EIP-712 agent digest. Declare action fields in wire order and use `LowerAddress` for address strings. Changing either encoding changes the digest.

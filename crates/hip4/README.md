@@ -15,6 +15,8 @@ outcome-hip4 = "0.1.0"
 
 To sign with a key held by your application, use `outcome-hip4 = { version = "0.1.0", features = ["local-signer"] }`.
 
+The default `http` feature connects over TLS with post-quantum key exchange (`X25519MLKEM768`, rustls over aws-lc-rs), and building it needs a C compiler. With `default-features = false` the crate works offline and links no TLS.
+
 ## Reading
 
 Default blocking reads and retail trading work from a regular `fn main()`. Use a Tokio runtime for async HTTP or WebSocket streams.
