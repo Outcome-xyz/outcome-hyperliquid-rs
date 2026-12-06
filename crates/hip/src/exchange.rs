@@ -179,6 +179,7 @@ impl Transport {
             .timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
+            .use_preconfigured_tls(crate::tls::client_config())
             .build()?;
         Ok(Self {
             endpoint: endpoint.into(),
@@ -232,6 +233,7 @@ impl AsyncTransport {
             .timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
+            .use_preconfigured_tls(crate::tls::client_config())
             .build()?;
         Ok(Self {
             endpoint: endpoint.into(),

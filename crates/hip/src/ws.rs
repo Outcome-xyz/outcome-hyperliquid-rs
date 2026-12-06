@@ -10,7 +10,7 @@ use tokio::{
     time::{Instant, sleep_until, timeout},
 };
 use tokio_tungstenite::{
-    MaybeTlsStream, WebSocketStream, connect_async_with_config,
+    Connector, MaybeTlsStream, WebSocketStream, connect_async_tls_with_config,
     tungstenite::{Message, protocol::WebSocketConfig},
 };
 
@@ -95,7 +95,14 @@ impl<S: Ord + Clone + Serialize> Session<S> {
             .max_frame_size(Some(2 << 20));
         let (mut socket, _) = timeout(
             IO_TIMEOUT,
-            connect_async_with_config(&self.endpoint, Some(config), true),
+            connect_async_tls_with_config(
+                &self.endpoint,
+                Some(config),
+                true,
+                Some(Connector::Rustls(std::sync::Arc::new(
+                    crate::tls::client_config(),
+                ))),
+            ),
         )
         .await
         .map_err(disconnected)?

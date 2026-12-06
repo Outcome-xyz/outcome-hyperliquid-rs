@@ -13,5 +13,7 @@ pub mod network;
 #[cfg(feature = "local-signer")]
 pub mod signer;
 pub mod signing;
+#[cfg(any(feature = "http", feature = "ws"))]
+mod tls;
 #[cfg(feature = "ws")]
 pub mod ws;
