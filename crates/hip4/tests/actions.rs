@@ -5,9 +5,9 @@ use alloy_primitives::{Address, B256, address, b256};
 use outcome_hip::signing::{Chain, encode};
 use outcome_hip4::actions::{
     Abstraction, AgentAction, AgentSetAbstraction, ApproveAgent, ApproveBuilderFee, AssetId,
-    Builder, Cancel, CancelAction, Cloid, Error, MAX_SUB_BUILDERS, ModifyAction, Order,
-    OrderAction, SUB_BUILDER_SHARE_TOTAL, SetReferrer, SubBuilder, Tif, WirePrice, WireSize,
-    asset_id,
+    Builder, Cancel, CancelAction, Cloid, DEFAULT_CCTP_GAS_LIMIT, Error, MAX_SUB_BUILDERS,
+    ModifyAction, Order, OrderAction, SUB_BUILDER_SHARE_TOTAL, SendToEvmWithData, SetReferrer,
+    SubBuilder, Tif, USDC_TOKEN_MAINNET, USDC_TOKEN_TESTNET, WirePrice, WireSize, asset_id,
 };
 use serde::Serialize;
 
@@ -446,6 +446,7 @@ fn kind(error: &Error) -> &'static str {
         Error::MaxFeeRate(_) => "MaxFeeRate",
         Error::EmptyList(_) => "EmptyList",
         Error::EmptyReferrerCode => "EmptyReferrerCode",
+        Error::GasLimit => "GasLimit",
         Error::Json(_) => "Json",
         Error::UnsupportedAction(_) => "UnsupportedAction",
         _ => "other",
@@ -1132,5 +1133,152 @@ fn approvals_are_not_agent_actions() {
             Ok(action) => panic!("agent key would sign {action:?}"),
             Err(error) => assert_eq!(kind(&error), "UnsupportedAction", "{text}"),
         }
+    }
+}
+
+/// A throwaway recipient, all lowercase and in EIP-55 checksum case.
+const RECIPIENT: &str = "0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2a";
+const RECIPIENT_CHECKSUMMED: &str = "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A";
+
+fn withdrawal(amount: &str, recipient: &str) -> Result<SendToEvmWithData, Error> {
+    SendToEvmWithData::usdc(
+        Chain::Mainnet,
+        amount,
+        recipient,
+        3,
+        DEFAULT_CCTP_GAS_LIMIT,
+        1,
+    )
+}
+
+#[test]
+fn send_to_evm_writes_the_web_wire_form() {
+    let mainnet = SendToEvmWithData::usdc(
+        Chain::Mainnet,
+        "10.00",
+        RECIPIENT_CHECKSUMMED,
+        3,
+        DEFAULT_CCTP_GAS_LIMIT,
+        1_794_400_100_000,
+    )
+    .unwrap();
+    assert_eq!(
+        json(&mainnet),
+        r#"{"type":"sendToEvmWithData","signatureChainId":"0xa4b1","hyperliquidChain":"Mainnet","token":"USDC:0x6d1e7cde53ba9467b783cb7c530ce054","amount":"10.00","sourceDex":"spot","destinationRecipient":"0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A","addressEncoding":"hex","destinationChainId":3,"gasLimit":350000,"data":"0x","nonce":1794400100000}"#
+    );
+    assert_eq!(mainnet.token(), USDC_TOKEN_MAINNET);
+    assert_eq!(mainnet.amount(), "10.00");
+    assert_eq!(mainnet.destination_recipient(), RECIPIENT_CHECKSUMMED);
+    assert_eq!(mainnet.destination_domain(), 3);
+    assert_eq!(mainnet.gas_limit(), 350_000);
+    assert_eq!(mainnet.nonce(), 1_794_400_100_000);
+    assert_eq!(mainnet.chain(), Chain::Mainnet);
+
+    let testnet =
+        SendToEvmWithData::usdc(Chain::Testnet, "2.00", RECIPIENT, 0, 1, u64::MAX).unwrap();
+    assert_eq!(
+        json(&testnet),
+        r#"{"type":"sendToEvmWithData","signatureChainId":"0x66eee","hyperliquidChain":"Testnet","token":"USDC:0xeb62eee3685fc4c43992febcd9e75443","amount":"2.00","sourceDex":"spot","destinationRecipient":"0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2a","addressEncoding":"hex","destinationChainId":0,"gasLimit":1,"data":"0x","nonce":18446744073709551615}"#
+    );
+    assert_eq!(testnet.token(), USDC_TOKEN_TESTNET);
+}
+
+#[test]
+fn send_to_evm_signs_amount_and_recipient_as_written() {
+    // The exchange hashes the typed data from the strings posted, so "10" and "10.00" (or two
+    // cases of one address) are different messages, and the core never rewrites either.
+    let digest = |amount: &str, recipient: &str| withdrawal(amount, recipient).unwrap().digest();
+    assert_ne!(
+        digest("10", RECIPIENT).unwrap(),
+        digest("10.00", RECIPIENT).unwrap()
+    );
+    assert_ne!(
+        digest("10.00", RECIPIENT).unwrap(),
+        digest("10.00", RECIPIENT_CHECKSUMMED).unwrap()
+    );
+}
+
+#[test]
+fn send_to_evm_amount_rules() {
+    for ok in [
+        "2",
+        "2.00",
+        "0.01",
+        "0.00000001",
+        "10.5",
+        "1234.56",
+        "1000000",
+    ] {
+        assert!(withdrawal(ok, RECIPIENT).is_ok(), "{ok}");
+    }
+    for bad in [
+        "",
+        "0",
+        "0.00",
+        "00.10",
+        "01",
+        ".5",
+        "5.",
+        "-2",
+        "+2",
+        "1e3",
+        " 2",
+        "2 ",
+        "2,00",
+        "1.000000001",
+        "0x10",
+        "\u{0662}",
+        "NaN",
+    ] {
+        match withdrawal(bad, RECIPIENT) {
+            Err(error @ Error::Decimal { what: "amount", .. }) => {
+                assert!(error.to_string().starts_with("amount"), "{bad}: {error}");
+            }
+            other => panic!("{bad:?}: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn send_to_evm_recipient_rules() {
+    for ok in [RECIPIENT, RECIPIENT_CHECKSUMMED] {
+        assert!(withdrawal("2.00", ok).is_ok(), "{ok}");
+    }
+    let wrong_checksum = "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2a";
+    let all_upper = "0x19E7E376E7C213B7E7E7E46CC70A5DD086DAFF2A";
+    for bad in [
+        "",
+        "0x",
+        "19e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+        "0X19e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+        "0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2",
+        "0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2a0",
+        "0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2g",
+        " 0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2a",
+        wrong_checksum,
+        all_upper,
+        "0x0000000000000000000000000000000000000000",
+    ] {
+        match withdrawal("2.00", bad) {
+            Err(Error::Address(_)) => {}
+            other => panic!("{bad:?}: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn send_to_evm_refuses_zero_gas() {
+    match SendToEvmWithData::usdc(Chain::Mainnet, "2.00", RECIPIENT, 3, 0, 1) {
+        Err(error) => assert_eq!(kind(&error), "GasLimit"),
+        Ok(action) => panic!("built {action:?}"),
+    }
+}
+
+#[test]
+fn send_to_evm_is_not_an_agent_action() {
+    let text = json(&withdrawal("2.00", RECIPIENT).unwrap());
+    match AgentAction::from_json(&text) {
+        Ok(action) => panic!("agent key would sign {action:?}"),
+        Err(error) => assert_eq!(kind(&error), "UnsupportedAction", "{text}"),
     }
 }

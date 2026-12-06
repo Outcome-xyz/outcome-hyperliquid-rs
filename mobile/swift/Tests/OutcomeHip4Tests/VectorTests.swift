@@ -1,5 +1,6 @@
 // The generated Swift API, run against both reference vector sets (the Hyperliquid Python
-// SDK's and `@outcome.xyz/hip4` 1.4.0's), on the Mac and on an iOS simulator.
+// SDK's and `@outcome.xyz/hip4` 1.4.0's, including the web app's USDC withdrawal), on the Mac
+// and on an iOS simulator.
 //
 // The vector files are copied into `Vectors/` by mobile/scripts/build-ios.sh; nothing here is a
 // hand-copied expected value. The agent key is the throwaway test key the vector files
@@ -235,6 +236,34 @@ final class VectorTests: XCTestCase {
         let vectors = try array(vectorFile("user-signed.json"), "vectors")
         for vector in vectors { try checkUserSigned(vector) }
         XCTAssertEqual(vectors.count, 12)
+    }
+
+    /// The web app's USDC withdrawals: the action JSON byte for byte, the digest, and the web
+    /// wallet's signature recovering to the account over that digest.
+    func testHip4SendToEvmVectors() throws {
+        let file = try vectorFile("send-to-evm.json")
+        let keys = try XCTUnwrap(file["keys"] as? [String: Any])
+        let user = try string(keys, "userAddress").lowercased()
+        let vectors = try array(file, "vectors")
+        for vector in vectors {
+            let name = try string(vector, "name")
+            let core = try object(vector, "coreInput")
+            let built = try sendUsdcToEvmTypedData(
+                amount: string(core, "amount"),
+                destinationRecipient: string(core, "destinationRecipient"),
+                destinationDomain: uint32(core, "destinationDomain"),
+                gasLimit: uint64(core, "gasLimit"),
+                nonce: uint64(core, "nonce"),
+                network: network(vector))
+            XCTAssertEqual(built.actionJson, try string(vector, "actionJson"), "\(name): action")
+            XCTAssertEqual(built.digest, try string(vector, "digest"), "\(name): digest")
+            XCTAssertEqual(
+                try recoverAddress(
+                    signature: hexBytes(string(vector, "signatureHex")),
+                    messageHash: hexBytes(built.digest)),
+                user, "\(name): recovers")
+        }
+        XCTAssertEqual(vectors.count, 11)
     }
 
     func testHip4PriceFormat() throws {
