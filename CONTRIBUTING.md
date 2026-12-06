@@ -6,7 +6,7 @@ For suspected vulnerabilities, follow the [private reporting instructions](SECUR
 
 ## Build and test
 
-From the repository root, use `rustup` for the [pinned toolchain](rust-toolchain.toml) and install `just` and `zsh`. Run `just doctor` to check your setup.
+From the repository root, use `rustup` for the [pinned toolchain](rust-toolchain.toml) and install `just`, `zsh` and a C compiler (`aws-lc-sys` builds the TLS crypto). Run `just doctor` to check your setup.
 
 - Run `just test` for workspace tests and doctests. These use committed fixtures and local mock servers. No wallet is required.
 - Run `just ci` before submitting a code change. It also checks formatting, Clippy, feature combinations, the minimum Rust version, dependencies and mobile bindings. The dependency check uses `cargo-deny`; `just doctor` gives the installation command.

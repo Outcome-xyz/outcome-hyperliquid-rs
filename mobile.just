@@ -12,7 +12,7 @@ tree-check:
     # The phone library works offline: the HTTP client crate and everything under it (the
     # runtime, the HTTP stack, TLS) stay out of it. The bare root build is not searched for
     # these, since the SDK crates enable HTTP by default.
-    network_re='^(reqwest|tokio|tokio-rustls|tokio-tungstenite|hyper|hyper-util|hyper-rustls|h2|rustls|rustls-webpki|webpki-roots|ring|mio|socket2) '
+    network_re='^(reqwest|tokio|tokio-rustls|tokio-tungstenite|hyper|hyper-util|hyper-rustls|h2|rustls|rustls-webpki|webpki-roots|ring|aws-lc-rs|aws-lc-sys|mio|socket2) '
     # Nor does it read dates: template parsing and event discovery (outcome-hip4's `templates`
     # feature) stay out, and with them date and time-zone dependencies.
     # Checked for `-p outcome-hip4-uniffi` only, as the phone builds run: a bare root build

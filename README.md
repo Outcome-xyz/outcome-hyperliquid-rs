@@ -187,6 +187,7 @@ Enable `deployer` to build an action with `outcome_hip4::deployer`. With HTTP en
 - **Signing is checked against Hyperliquid’s official Python SDK.** Run `just parity::python-check` to regenerate the reference vectors and detect drift. `just test` checks the Rust implementation against the committed vectors.
 - **Order inputs are checked before signing.** HIP-4 order builders validate prices and sizes and encode decimal amounts in canonical form. Wire types lowercase addresses where the exchange expects address strings.
 - **HIP-4 behavior has regression coverage.** The [testing guide](PARITY.md) lists the protocol vectors, product fixtures and flows exercised on testnet.
+- **Connections use post-quantum TLS.** HTTP and WebSocket connections offer the hybrid key exchange `X25519MLKEM768` (rustls over aws-lc-rs), which Hyperliquid negotiates on mainnet and testnet. The crypto provider is named in the SDK, so a host that links another rustls provider cannot make a connection panic. Builds without `http` or `ws` link no TLS.
 
 ## Development
 

@@ -319,12 +319,14 @@ fn async_client(timeout: Duration) -> Result<reqwest::Client, reqwest::Error> {
     reqwest::Client::builder()
         .timeout(timeout)
         .redirect(reqwest::redirect::Policy::none())
+        .use_preconfigured_tls(crate::tls::client_config())
         .build()
 }
 fn client(timeout: Duration) -> Result<Client, reqwest::Error> {
     Client::builder()
         .timeout(timeout)
         .redirect(reqwest::redirect::Policy::none())
+        .use_preconfigured_tls(crate::tls::client_config())
         .build()
 }
 
