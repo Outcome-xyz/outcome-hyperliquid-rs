@@ -10,7 +10,7 @@ Add this to `Cargo.toml` for market discovery and blocking HTTP reads:
 
 ```toml
 [dependencies]
-outcome-hip3 = "0.1.0"
+outcome-hip3 = "0.1.1"
 ```
 
 HTTP reads and streams connect over TLS with post-quantum key exchange (`X25519MLKEM768`, rustls over aws-lc-rs). Building them needs a C compiler.

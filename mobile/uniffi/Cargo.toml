@@ -1,6 +1,6 @@
 [package]
 name = "outcome-hip4-uniffi"
-version = "0.1.0"
+version = "0.1.1"
 description = "Swift and Kotlin bindings for the HIP-4 trading actions and the agent-key signer, through UniFFI"
 edition.workspace = true
 rust-version.workspace = true
@@ -31,7 +31,7 @@ pedantic = { level = "warn", priority = -1 }
 module_name_repetitions = "allow"
 
 [dependencies]
-outcome-hip4 = { version = "0.1.0", path = "../../crates/hip4", default-features = false, features = ["local-signer"] }
+outcome-hip4 = { version = "0.1.1", path = "../../crates/hip4", default-features = false, features = ["local-signer"] }
 alloy-primitives.workspace = true
 # Already in the phone library through the signer; named here for public key recovery.
 k256.workspace = true

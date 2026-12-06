@@ -1,6 +1,6 @@
 [package]
 name = "outcome-hip"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shared Hyperliquid signing, market data and transport"
 edition.workspace = true
 rust-version.workspace = true

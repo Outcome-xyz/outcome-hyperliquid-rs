@@ -38,10 +38,10 @@ Use Rust 1.94.1 or later. For HIP-4 market reads, add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-outcome-hip4 = "0.1.0"
+outcome-hip4 = "0.1.1"
 ```
 
-Use `outcome-hip3 = "0.1.0"` for HIP-3 market data. Cargo pulls in `outcome-hip` for either crate. Add `outcome-hip = "0.1.0"` directly if you use the shared protocol or signing APIs on their own.
+Use `outcome-hip3 = "0.1.1"` for HIP-3 market data. Cargo pulls in `outcome-hip` for either crate. Add `outcome-hip = "0.1.1"` directly if you use the shared protocol or signing APIs on their own.
 
 Both crates enable HTTP by default, which builds TLS with aws-lc-rs: the build compiles C, so it needs a C compiler. With `default-features = false` the crates work offline and link no TLS.
 
@@ -49,7 +49,7 @@ If your project uses Git dependencies, you can select the GitHub release tag:
 
 ```toml
 [dependencies]
-outcome-hip4 = { git = "https://github.com/Outcome-xyz/outcome-hyperliquid-rs", tag = "v0.1.0" }
+outcome-hip4 = { git = "https://github.com/Outcome-xyz/outcome-hyperliquid-rs", tag = "v0.1.1" }
 ```
 
 ## Mobile bindings
@@ -95,7 +95,7 @@ To try this in a fresh project, create a binary and add `outcome-hip4` from crat
 ```sh
 cargo new hip4-quickstart
 cd hip4-quickstart
-cargo add outcome-hip4@0.1.0
+cargo add outcome-hip4@0.1.1
 ```
 
 Save this as `src/main.rs` and run `cargo run`. It reads the first live outcome on mainnet and prints the midpoint for each side. Public reads need no wallet or API key.
@@ -141,7 +141,7 @@ For the example below, enable local signing on the dependency in `Cargo.toml`:
 
 ```toml
 [dependencies]
-outcome-hip4 = { version = "0.1.0", features = ["local-signer"] }
+outcome-hip4 = { version = "0.1.1", features = ["local-signer"] }
 ```
 
 Supply the agent's `key_file` path, a live testnet `outcome` ID, a fresh 16-byte client order ID (`cloid`) and a positive whole-share count (`shares`, a `NonZeroU64`). The client verifies the signature against the expected signer address before submission. A signing callback can also use a remote signer or hardware wallet.
