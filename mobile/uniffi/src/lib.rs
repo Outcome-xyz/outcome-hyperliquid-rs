@@ -31,8 +31,8 @@ use outcome_hip4::actions as trading;
 use outcome_hip4::signing::Chain;
 use trading::{
     Abstraction, AgentAction, AgentSetAbstraction, ApproveAgent, ApproveBuilderFee, AssetId,
-    Builder, Cancel, CancelAction, Cloid, ModifyAction, Order, OrderAction, SetReferrer,
-    SubBuilder, Tif, WirePrice, WireSize,
+    Builder, Cancel, CancelAction, Cloid, ModifyAction, Order, OrderAction, SendToEvmWithData,
+    SetReferrer, SubBuilder, Tif, WirePrice, WireSize,
 };
 
 uniffi::setup_scaffolding!();
@@ -178,7 +178,8 @@ pub struct SignedAgentAction {
     pub signature: WireSignature,
 }
 
-/// An approval the account's own wallet signs: the action to post and the digest to sign.
+/// An action the account's own wallet signs (an approval or a withdrawal): the action to
+/// post and the digest to sign.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct UserSignedAction {
     /// The action JSON to post with the wallet's signature.
@@ -576,6 +577,46 @@ pub fn approve_builder_fee_typed_data(
     Ok(UserSignedAction {
         action_json: to_json(&approval)?,
         digest: hex::encode_prefixed(approval.digest()?),
+    })
+}
+
+/// The `sendToEvmWithData` action, and the digest the account's wallet signs, withdrawing
+/// `amount` USDC from the account's spot balance to `destination_recipient` on the chain with
+/// CCTP domain `destination_domain` (3 for Arbitrum, 0 for Ethereum: not the EVM chain id),
+/// through Circle CCTP.
+///
+/// This is the action `@outcome.xyz/hip4` `1.4.0`'s `wallet.sendUsdcToEvm` builds for the
+/// Outcome web app: the network's USDC token, `sourceDex` `"spot"`, `addressEncoding` `"hex"`
+/// and `data` `"0x"`. The web passes 350000 as `gas_limit`. `amount` (the web sends two
+/// decimals, such as `"10.00"`) and `destination_recipient` are signed exactly as written.
+///
+/// # Errors
+///
+/// [`CoreError::InputTooLarge`] if the text is longer than 256 KiB in all;
+/// [`CoreError::InvalidInput`] if `amount` is not a plain unsigned decimal above zero with at
+/// most eight decimals, if `destination_recipient` is not `0x` and 40 hex digits in lowercase
+/// or valid checksum case, or is the zero address, or if `gas_limit` is zero.
+#[uniffi::export]
+pub fn send_usdc_to_evm_typed_data(
+    amount: &str,
+    destination_recipient: &str,
+    destination_domain: u32,
+    gas_limit: u64,
+    nonce: u64,
+    network: Network,
+) -> Result<UserSignedAction, CoreError> {
+    cap([amount, destination_recipient])?;
+    let transfer = SendToEvmWithData::usdc(
+        network.into(),
+        amount,
+        destination_recipient,
+        destination_domain,
+        gas_limit,
+        nonce,
+    )?;
+    Ok(UserSignedAction {
+        action_json: to_json(&transfer)?,
+        digest: hex::encode_prefixed(transfer.digest()?),
     })
 }
 

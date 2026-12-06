@@ -1,13 +1,13 @@
 name: release
 
-# A version tag publishes the phone libraries: `verify` runs every quality gate and checks the
-# tag against the crate version, `mobile` builds and tests both platforms from scratch (no
-# cache) and uploads the release files, and `publish` creates the GitHub Release with those
+# A version tag publishes the mobile libraries: `verify` runs every quality gate and checks the
+# tag against the shared SDK version. `mobile` builds and tests both platforms from scratch
+# (no cache) and uploads the release files; `publish` creates the GitHub Release with those
 # files, the two generated binding files, the test vectors and SHA256SUMS.
 #
-# Tags: v<version> for a release, v<version>-rc.<n> for a pre-release, where <version> is
-# outcome-hip4-uniffi's version in its Cargo.toml. To redo a failed release, re-run the failed
-# jobs of the same run; nothing is published until `publish` succeeds.
+# Tags: v<version> for a release, v<version>-rc.<n> for a pre-release, where <version> matches
+# every Rust SDK crate and outcome-hip4-uniffi in Cargo.toml. To redo a failed release, re-run
+# the failed jobs of the same run; nothing is published until `publish` succeeds.
 #
 # The release checksums are the ones this workflow publishes: the XCFramework is built on the
 # macOS runner and the Android files on the Linux runner. A local build of the Android files
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      core-version: ${{ steps.versions.outputs.core-version }}
+      sdk-version: ${{ steps.versions.outputs.sdk-version }}
       toolchain: ${{ steps.versions.outputs.toolchain }}
       uniffi: ${{ steps.versions.outputs.uniffi }}
       k256: ${{ steps.versions.outputs.k256 }}
@@ -59,25 +59,33 @@ jobs:
       - name: Install zsh
         run: zsh --version || (sudo apt-get update && sudo apt-get install -y zsh)
 
-      - name: The tag names the crate version
+      - name: The tag names the shared SDK version
         id: versions
         run: |
-          core_version=$(cargo metadata --locked --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.name == "outcome-hip4-uniffi") | .version')
+          sdk_version=$(cargo metadata --locked --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "outcome-hip") | .version')
+          for crate in outcome-hip3 outcome-hip4 outcome-hip4-uniffi; do
+            crate_version=$(cargo metadata --locked --no-deps --format-version 1 \
+              | jq -r --arg name "$crate" '.packages[] | select(.name == $name) | .version')
+            if [[ "$crate_version" != "$sdk_version" ]]; then
+              echo "::error::$crate $crate_version differs from outcome-hip $sdk_version"
+              exit 1
+            fi
+          done
           tag_version=${GITHUB_REF_NAME#v}
           tag_version=$(sed -E 's/-rc\.[0-9]+$//' <<<"$tag_version")
-          if [[ "$GITHUB_REF_NAME" != v* || "$tag_version" != "$core_version" ]]; then
-            echo "::error::tag $GITHUB_REF_NAME does not name outcome-hip4-uniffi $core_version (want v$core_version or v$core_version-rc.<n>)"
+          if [[ "$GITHUB_REF_NAME" != v* || "$tag_version" != "$sdk_version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not name the shared SDK version $sdk_version"
             exit 1
           fi
-          echo "ok       tag $GITHUB_REF_NAME, outcome-hip4-uniffi $core_version"
+          echo "ok       tag $GITHUB_REF_NAME, shared SDK version $sdk_version"
           # `just pins` (in `just ci`) fails unless each of these resolves to one reviewed version.
           lock_version() {
             cargo metadata --locked --format-version 1 \
               | jq -r --arg name "$1" '[.packages[] | select(.name == $name) | .version] | unique | join(", ")'
           }
           {
-            echo "core-version=$core_version"
+            echo "sdk-version=$sdk_version"
             echo "toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
             echo "uniffi=$(lock_version uniffi)"
             echo "k256=$(lock_version k256)"
@@ -140,6 +148,7 @@ jobs:
             crates/hip4/tests/parity/hip4/vectors/l1-actions.json \
             crates/hip4/tests/parity/hip4/vectors/user-signed.json \
             crates/hip4/tests/parity/hip4/vectors/price-format.json \
+            crates/hip4/tests/parity/hip4/vectors/send-to-evm.json \
             vectors/
           (
             cd vectors
@@ -163,7 +172,7 @@ jobs:
 
       - name: Write the release notes
         env:
-          CORE_VERSION: ${{ needs.verify.outputs.core-version }}
+          SDK_VERSION: ${{ needs.verify.outputs.sdk-version }}
           TOOLCHAIN: ${{ needs.verify.outputs.toolchain }}
           UNIFFI_VERSION: ${{ needs.verify.outputs.uniffi }}
           K256_VERSION: ${{ needs.verify.outputs.k256 }}
@@ -172,9 +181,9 @@ jobs:
           xcframework_sum=$(sum_of OutcomeHip4FFI.xcframework.zip)
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/OutcomeHip4FFI.xcframework.zip"
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          The HIP-4 mobile core $GITHUB_REF_NAME for iOS and Android.
+          Outcome Hyperliquid SDK v$SDK_VERSION. The Rust crates and HIP-4 mobile bindings use this version.
 
-          - core_version: \`$CORE_VERSION\` (what \`coreVersion()\` returns)
+          - SDK version: \`$SDK_VERSION\` (what \`coreVersion()\` returns)
           - Rust toolchain: \`$TOOLCHAIN\`
           - UniFFI: \`$UNIFFI_VERSION\`
           - k256: \`$K256_VERSION\`

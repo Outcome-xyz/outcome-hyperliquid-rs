@@ -32,9 +32,27 @@ In `outcome-hip`, enable both `http` and `verification` to submit signed request
 
 In `outcome-hip4`, `http` enables blocking reads and trading, including signer verification and templates. For offline market decoding and order construction, set `default-features = false`. Add `templates` for template and event support, `verification` for signer recovery, or `deployer` for registration and settlement actions.
 
+## Add to a Rust project
+
+Use Rust 1.94.1 or later. For HIP-4 market reads, add this to your `Cargo.toml`:
+
+```toml
+[dependencies]
+outcome-hip4 = "0.1.0"
+```
+
+Use `outcome-hip3 = "0.1.0"` for HIP-3 market data. Cargo pulls in `outcome-hip` for either crate. Add `outcome-hip = "0.1.0"` directly if you use the shared protocol or signing APIs on their own.
+
+If your project uses Git dependencies, you can select the GitHub release tag:
+
+```toml
+[dependencies]
+outcome-hip4 = { git = "https://github.com/Outcome-xyz/outcome-hyperliquid-rs", tag = "v0.1.0" }
+```
+
 ## Mobile bindings
 
-Swift and Kotlin apps can build and sign HIP-4 orders on-device. Use the bindings to format outcome prices, build single or batch orders, modify or cancel orders, and sign the resulting action with an approved agent key. For agent and builder-fee approvals, the SDK prepares the action and digest for the owner’s wallet to sign.
+Swift and Kotlin apps can build and sign HIP-4 orders on-device. Use the bindings to format outcome prices, build single or batch orders, modify or cancel orders, and sign the resulting action with an approved agent key. For agent and builder-fee approvals and USDC withdrawals, the SDK prepares the action and digest for the owner’s wallet to sign.
 
 Your app fetches markets and prices, stores the agent key, supplies a fresh nonce, submits the signed action to Hyperliquid, and tracks fills and balances. New orders include Outcome’s builder and the SDK sub-builder with a **0% builder fee** by default. See [builder and sub-builder codes](#builder-and-sub-builder-codes).
 
@@ -70,12 +88,12 @@ Replace `OWNER_ADDRESS` with the public address. For automatic trading, with eit
 
 ## Read outcome prices
 
-With Rust 1.94.1 or later, create a binary project and add the client from Git. The crates are not yet on crates.io.
+To try this in a fresh project, create a binary and add `outcome-hip4` from crates.io:
 
 ```sh
 cargo new hip4-quickstart
 cd hip4-quickstart
-cargo add outcome-hip4 --git https://github.com/Outcome-xyz/outcome-hyperliquid-rs
+cargo add outcome-hip4@0.1.0
 ```
 
 Save this as `src/main.rs` and run `cargo run`. It reads the first live outcome on mainnet and prints the midpoint for each side. Public reads need no wallet or API key.
@@ -117,10 +135,11 @@ Run these public reads from the repository root. Stop a live stream with Ctrl-C.
 
 You need a funded account and a key that signs for it: the account's own key, or an API wallet the account approved in the Hyperliquid app. [Before you trade](crates/hip4/README.md#before-you-trade) covers signer selection, account addresses and nonce rules.
 
-For the integration excerpt below, enable local signing in your application:
+For the example below, enable local signing on the dependency in `Cargo.toml`:
 
-```sh
-cargo add outcome-hip4 --git https://github.com/Outcome-xyz/outcome-hyperliquid-rs --features local-signer
+```toml
+[dependencies]
+outcome-hip4 = { version = "0.1.0", features = ["local-signer"] }
 ```
 
 Supply the agent's `key_file` path, a live testnet `outcome` ID, a fresh 16-byte client order ID (`cloid`) and a positive whole-share count (`shares`, a `NonZeroU64`). The client verifies the signature against the expected signer address before submission. A signing callback can also use a remote signer or hardware wallet.

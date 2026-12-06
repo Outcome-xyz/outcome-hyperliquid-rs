@@ -1,6 +1,17 @@
 # outcome-hip
 
-Shared Hyperliquid protocol types, signing digests and transports for `outcome-hip3` and `outcome-hip4`. The default build computes digests offline. HTTP, WebSockets and key handling are opt-in.
+Shared Hyperliquid protocol types, signing digests and transports. The default build computes digests offline. HTTP, WebSockets and key handling are opt-in.
+
+Part of the [Outcome Hyperliquid Rust SDK](https://github.com/Outcome-xyz/outcome-hyperliquid-rs) by [Outcome Labs](https://outcome.xyz). Both [outcome-hip3](https://crates.io/crates/outcome-hip3) for perpetuals market data and [outcome-hip4](https://crates.io/crates/outcome-hip4) for prediction markets depend on this crate.
+
+## Installation
+
+Add this to `Cargo.toml` to use the shared APIs directly:
+
+```toml
+[dependencies]
+outcome-hip = "0.1.0"
+```
 
 ## Compute a digest offline
 
@@ -33,4 +44,4 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `l1_action_digest` hashes the MessagePack action and its `Context` (nonce, optional vault and expiry), then binds that hash to the network through an EIP-712 agent digest. Declare action fields in wire order and use `LowerAddress` for address strings. Changing either encoding changes the digest.
 
-Share one `NonceCounter` per signer. To resume after a restart, persist its last value and use `NonceCounter::after(last)`. For multisig, all participants must use the same context. The [signing module](src/signing/mod.rs) documents the inner and leader digests. The [parity guide](../../PARITY.md#run-the-checks) explains how to verify the committed encodings and digests against the official Hyperliquid Python SDK.
+Share one `NonceCounter` per signer. To resume after a restart, persist its last value and use `NonceCounter::after(last)`. For multisig, all participants must use the same context. The [signing module](src/signing/mod.rs) documents the inner and leader digests. The [parity guide](https://github.com/Outcome-xyz/outcome-hyperliquid-rs/blob/main/PARITY.md#run-the-checks) explains how to verify the committed encodings and digests against the official Hyperliquid Python SDK.

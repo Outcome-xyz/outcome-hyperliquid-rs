@@ -12,14 +12,14 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.0.21"
 }
 
-// The four vector files the tests read, from where the Rust tests read them. Only these:
+// The five vector files the tests read, from where the Rust tests read them. Only these:
 // the parity folder also holds the generators and, after a regeneration, node_modules.
 val vectorsDir = layout.buildDirectory.dir("generated/vectors")
 val collectVectors by tasks.registering(Sync::class) {
     val parity = rootDir.resolve("../../crates/hip4/tests/parity")
     from(parity.resolve("trading-vectors.json"))
     from(parity.resolve("hip4/vectors")) {
-        include("l1-actions.json", "user-signed.json", "price-format.json")
+        include("l1-actions.json", "user-signed.json", "price-format.json", "send-to-evm.json")
     }
     into(vectorsDir)
 }

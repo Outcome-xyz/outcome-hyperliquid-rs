@@ -55,10 +55,12 @@ pub(crate) fn echoed(text: &str) -> String {
 #[non_exhaustive]
 pub enum Error {
     /// A decimal string is not in the form required where it was given: a plain unsigned
-    /// decimal for price text, the canonical wire form for wire prices and sizes.
+    /// decimal for price text and transfer amounts, the canonical wire form for wire prices
+    /// and sizes.
     #[error("{what} is not a valid decimal: \"{value}\"")]
     Decimal {
-        /// What the decimal was meant to be (`"price"`, `"size"`, `"outcome price"`).
+        /// What the decimal was meant to be (`"price"`, `"size"`, `"outcome price"`,
+        /// `"amount"`).
         what: &'static str,
         /// The text as given, through [`echo`].
         value: String,
@@ -95,6 +97,9 @@ pub enum Error {
     /// An empty referral code for `setReferrer`.
     #[error("referrer code must not be empty")]
     EmptyReferrerCode,
+    /// A zero `HyperEVM` gas budget for `sendToEvmWithData`.
+    #[error("gas limit must not be zero")]
+    GasLimit,
     /// JSON that does not read as the wire form of a supported action.
     #[error("invalid action JSON: {0}")]
     Json(String),

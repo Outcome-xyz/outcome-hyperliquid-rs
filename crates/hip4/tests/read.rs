@@ -139,6 +139,20 @@ fn settlement_preserves_exact_fraction_parent_and_identity() {
 }
 
 #[test]
+fn settlement_without_details_reads_as_empty() {
+    let settled = r#"{"spec":{"outcome":7,"name":"event","description":"rule","sideSpecs":[{"name":"Yes"},{"name":"No"}],"quoteToken":"USDC"},"settleFraction":"1.0"}"#;
+    let (url, task) = response(settled, 200);
+    let result = InfoClient::new(url)
+        .unwrap()
+        .settled_outcome(7)
+        .unwrap()
+        .unwrap();
+    assert_eq!(result.details, "");
+    assert_eq!(result.settle_fraction, "1.0");
+    task.join().unwrap();
+}
+
+#[test]
 fn books_distinguish_null_shape_identity_and_http_errors() {
     for response_body in ["null", r##"{"coin":"#10","time":1,"levels":[[],[]]}"##] {
         let (url, task) = response(response_body, 200);

@@ -1,6 +1,6 @@
 [package]
 name = "outcome-hip4-uniffi"
-version = "0.3.0"
+version = "0.1.0"
 description = "Swift and Kotlin bindings for the HIP-4 trading actions and the agent-key signer, through UniFFI"
 edition.workspace = true
 rust-version.workspace = true

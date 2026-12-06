@@ -1,6 +1,6 @@
 # HIP-4 mobile bindings
 
-Build trading actions and sign them offline from Swift or Kotlin. Your app stores the key, allocates the nonce and posts the signed action. For agent and builder-fee approvals, the bindings return the action JSON and EIP-712 digest for the owner wallet to sign. They also format outcome prices.
+Build trading actions and sign them offline from Swift or Kotlin. Your app stores the key, allocates the nonce and posts the signed action. For agent and builder-fee approvals and for USDC withdrawals, the bindings return the action JSON and EIP-712 digest for the owner wallet to sign. They also format outcome prices.
 
 ## Swift package
 
@@ -24,11 +24,13 @@ Import `xyz.outcome.hip4`. The library targets API 28 and later. The ABI filter 
 
 ## Sign an agent action
 
-Pass wire JSON from an action builder, a fresh nonce, the network and an approved agent’s 32-byte secp256k1 key. `signAgentAction` accepts order, cancel, modify, set-referrer and agent-set-abstraction actions up to 256 KiB. It signs with no vault or expiry. Wallet approvals require the account wallet to sign their typed data separately.
+Pass wire JSON from an action builder, a fresh nonce, the network and an approved agent’s 32-byte secp256k1 key. `signAgentAction` accepts order, cancel, modify, set-referrer and agent-set-abstraction actions up to 256 KiB. It signs with no vault or expiry. Wallet approvals and withdrawals require the account wallet to sign their typed data separately.
+
+`sendUsdcToEvmTypedData` builds a USDC withdrawal from the account's spot balance to an EVM chain through Circle CCTP, as the Outcome web app sends it. Pass the amount text, the recipient address, the destination's CCTP domain (3 for Arbitrum, 0 for Ethereum; not the EVM chain ID), a HyperEVM gas limit (the web uses 350000), a fresh nonce and the network. The amount and recipient are signed exactly as written.
 
 Action builders enforce the same 256 KiB encoded JSON limit as the agent signer. An oversized batch returns an input-size error during construction.
 
-For new orders, call `buildOrderAction(orders: orders, network: .testnet)` in Swift or `buildOrderAction(orders, Network.TESTNET)` in Kotlin and sign for the same network. Like the Rust client, this includes Outcome’s builder and the SDK sub-builder at a 0% builder fee. For a custom builder or to omit attribution, use `buildOrderActionWithBuilder` with a builder or `nil` / `null`. This explicit method replaces the v0.1.0 builder-argument form. See [builder and sub-builder codes](../README.md#builder-and-sub-builder-codes).
+For new orders, call `buildOrderAction(orders: orders, network: .testnet)` in Swift or `buildOrderAction(orders, Network.TESTNET)` in Kotlin and sign for the same network. Like the Rust client, this includes Outcome’s builder and the SDK sub-builder at a 0% builder fee. For a custom builder or to omit attribution, use `buildOrderActionWithBuilder` with a builder or `nil` / `null`. This explicit method replaces the earlier builder-argument form. See [builder and sub-builder codes](../README.md#builder-and-sub-builder-codes).
 
 In Swift, pass a mutable `Data` buffer and clear it after the synchronous call. In Kotlin, pass a **direct** `ByteBuffer`. Its bytes between `position()` and `limit()` must contain exactly the key. A heap buffer raises `IllegalArgumentException`; an invalid scalar raises an SDK invalid-key error. Keep the buffer reachable until the call returns and wipe it even on failure. For example, given an `actionJson`, `nonce` and an exclusively owned `key` buffer positioned for reading:
 
@@ -88,6 +90,6 @@ Both builds remap source paths, reject binaries containing build-machine paths a
 
 ### Releases
 
-Tag `v<version>` or `v<version>-rc.<n>` using the `outcome-hip4-uniffi` package version. The [release workflow](../.github/workflows/release.yml) builds and tests on clean runners and publishes the XCFramework zip, Android zip, AAR, generated binding files, parity vectors and `SHA256SUMS`. Use the checksums in that release. Local Android builds on macOS can differ from release artifacts built on Linux.
+Tag `v<version>` or `v<version>-rc.<n>` using the shared SDK version. It must match all three Rust crates and the `outcome-hip4-uniffi` package. The [release workflow](../.github/workflows/release.yml) builds and tests on clean runners and publishes the XCFramework zip, Android zip, AAR, generated binding files, parity vectors and `SHA256SUMS`. Use the checksums in that release. Local Android builds on macOS can differ from release artifacts built on Linux.
 
 The `ios-ci` pull request label enables the iOS job for the current head and subsequent pushes while the label is present. Pushes to `main` run Rust and Android checks. Release tags also run the iOS build.

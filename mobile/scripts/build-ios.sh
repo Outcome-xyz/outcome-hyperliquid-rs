@@ -99,6 +99,7 @@ cp crates/hip4/tests/parity/trading-vectors.json \
   crates/hip4/tests/parity/hip4/vectors/l1-actions.json \
   crates/hip4/tests/parity/hip4/vectors/user-signed.json \
   crates/hip4/tests/parity/hip4/vectors/price-format.json \
+  crates/hip4/tests/parity/hip4/vectors/send-to-evm.json \
   "$vectors/"
 echo "copied   the vector files to mobile/swift/Tests/OutcomeHip4Tests/Vectors"
 
