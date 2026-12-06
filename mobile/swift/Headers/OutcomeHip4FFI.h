@@ -314,6 +314,11 @@ RustBuffer uniffi_outcome_hip4_uniffi_fn_func_recover_address(RustBuffer signatu
 RustBuffer uniffi_outcome_hip4_uniffi_fn_func_recover_public_key(RustBuffer signature, RustBuffer message_hash, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_SEND_USDC_TO_EVM_TYPED_DATA
+#define UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_SEND_USDC_TO_EVM_TYPED_DATA
+RustBuffer uniffi_outcome_hip4_uniffi_fn_func_send_usdc_to_evm_typed_data(RustBuffer amount, RustBuffer destination_recipient, uint32_t destination_domain, uint64_t gas_limit, uint64_t nonce, RustBuffer network, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_SIGN_AGENT_ACTION
 #define UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_SIGN_AGENT_ACTION
 RustBuffer uniffi_outcome_hip4_uniffi_fn_func_sign_agent_action(RustBuffer action_json, uint64_t nonce, RustBuffer network, ForeignBytes key, RustCallStatus *_Nonnull out_status
@@ -660,6 +665,12 @@ uint16_t uniffi_outcome_hip4_uniffi_checksum_func_recover_address(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_CHECKSUM_FUNC_RECOVER_PUBLIC_KEY
 #define UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_CHECKSUM_FUNC_RECOVER_PUBLIC_KEY
 uint16_t uniffi_outcome_hip4_uniffi_checksum_func_recover_public_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_CHECKSUM_FUNC_SEND_USDC_TO_EVM_TYPED_DATA
+#define UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_CHECKSUM_FUNC_SEND_USDC_TO_EVM_TYPED_DATA
+uint16_t uniffi_outcome_hip4_uniffi_checksum_func_send_usdc_to_evm_typed_data(void
     
 );
 #endif

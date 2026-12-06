@@ -2,6 +2,19 @@
 
 Discover HIP-4 markets, read account positions and trade outcome shares. Public reads use blocking HTTP by default. Offline trading action builders are available with `default-features = false`; add `features = ["templates"]` for template parsing and event discovery offline.
 
+Part of the [Outcome Hyperliquid Rust SDK](https://github.com/Outcome-xyz/outcome-hyperliquid-rs) by [Outcome Labs](https://outcome.xyz). This crate uses [outcome-hip](https://crates.io/crates/outcome-hip) for shared protocol types, signing and transports. For perpetuals market data, use [outcome-hip3](https://crates.io/crates/outcome-hip3).
+
+## Installation
+
+Add this to `Cargo.toml` for market reads and trading with a signing callback:
+
+```toml
+[dependencies]
+outcome-hip4 = "0.1.0"
+```
+
+To sign with a key held by your application, use `outcome-hip4 = { version = "0.1.0", features = ["local-signer"] }`.
+
 ## Reading
 
 Default blocking reads and retail trading work from a regular `fn main()`. Use a Tokio runtime for async HTTP or WebSocket streams.
@@ -39,11 +52,11 @@ For repeated portfolio reads, pass a `PositionCache` to `positions_with_cache`. 
 
 ## Before you trade
 
-For your first signed testnet order, follow the [testnet account setup guide](../../TESTNET_ACCOUNT.md).
+For your first signed testnet order, follow the [testnet account setup guide](https://github.com/Outcome-xyz/outcome-hyperliquid-rs/blob/main/TESTNET_ACCOUNT.md).
 
 Retail orders require the following:
 
-1. **A funded account.** This is the address that holds balances and positions. Fund it in the Hyperliquid app: the SDK has no deposit, transfer or withdrawal actions yet.
+1. **A funded account.** This is the address that holds balances and positions. Fund it in the Hyperliquid app: the SDK has no deposit or transfer actions. For wallet integrations, `actions::SendToEvmWithData::usdc` builds a USDC withdrawal through Circle CCTP and its EIP-712 digest for the owner wallet to sign.
 2. **A key that signs for it.** Use either the account's own key or an API wallet (agent) the account has approved. Approve agents once per network in the Hyperliquid app. For wallet integrations, `actions::ApproveAgent` builds the approval and its EIP-712 digest. Your app handles owner-wallet signing and submission. Use the account wallet for builder-fee approvals.
 3. **A signing callback.** For a key held in the process, enable `local-signer` and use `LocalSigner`. For a hardware wallet, HSM or custodian, write a closure that returns `Signature::from_parts(r, s, v)`. Either way, the client recovers the signer before posting.
 
@@ -122,10 +135,10 @@ With both `http` and `ws`, `chart::PriceFeed` loads candle history and then upda
 
 ## Offline templates and deployment
 
-Use the [template guide](TEMPLATES.md) to render descriptions and decode deployed outcomes. Offline, that needs `default-features = false, features = ["templates"]`. Enable `deployer` to build registration and settlement actions offline. Keep the default HTTP feature to submit them. See the [workspace feature table](../../README.md#crates-and-features) for other combinations.
+Use the [template guide](TEMPLATES.md) to render descriptions and decode deployed outcomes. Offline, that needs `default-features = false, features = ["templates"]`. Enable `deployer` to build registration and settlement actions offline. Keep the default HTTP feature to submit them. See the [workspace feature table](https://github.com/Outcome-xyz/outcome-hyperliquid-rs#crates-and-features) for other combinations.
 
 ## Examples and tests
 
-For live public reads and signed testnet checks, follow the [retail testnet runbook](../../TESTNET.md).
+For live public reads and signed testnet checks, follow the [retail testnet runbook](https://github.com/Outcome-xyz/outcome-hyperliquid-rs/blob/main/TESTNET.md).
 
-The runnable examples are listed in the [root README](../../README.md#examples). `tests/exchange.rs` runs trading flows against a local mock exchange and replays [HIP-4 regression fixtures](tests/parity). `tests/streams.rs` covers reconnects and subscription payloads.
+The runnable examples are listed in the [root README](https://github.com/Outcome-xyz/outcome-hyperliquid-rs#examples). `tests/exchange.rs` runs trading flows against a local mock exchange and replays [HIP-4 regression fixtures](tests/parity). `tests/streams.rs` covers reconnects and subscription payloads.

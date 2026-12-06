@@ -1,13 +1,13 @@
 //! The binding API, called from Rust exactly as Swift and Kotlin call it, against both
-//! reference vector sets (the Hyperliquid Python SDK's and `@outcome.xyz/hip4` `1.4.0`'s),
-//! and against the inputs it must refuse.
+//! reference vector sets (the Hyperliquid Python SDK's and `@outcome.xyz/hip4` `1.4.0`'s,
+//! including the web app's USDC withdrawal), and against the inputs it must refuse.
 
 use outcome_hip4_uniffi::{
     AccountAbstraction, BuilderInput, CancelInput, CoreError, MAX_INPUT_BYTES, Network, OrderInput,
     SubBuilderInput, TimeInForce, agent_address, approve_agent_typed_data,
     approve_builder_fee_typed_data, build_agent_set_abstraction, build_cancel_action,
     build_modify_action, build_order_action_with_builder, build_set_referrer, core_version,
-    format_outcome_price, sign_agent_action,
+    format_outcome_price, recover_address, send_usdc_to_evm_typed_data, sign_agent_action,
 };
 use serde_json::Value;
 
@@ -31,6 +31,13 @@ fn hip4_l1() -> Value {
 fn hip4_user_signed() -> Value {
     serde_json::from_str(include_str!(
         "../../../crates/hip4/tests/parity/hip4/vectors/user-signed.json"
+    ))
+    .unwrap()
+}
+
+fn hip4_send_to_evm() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../crates/hip4/tests/parity/hip4/vectors/send-to-evm.json"
     ))
     .unwrap()
 }
@@ -206,6 +213,71 @@ fn python_and_hip4_vectors_through_the_binding_api() {
     }
     // Python 36 + hip4 42 agent actions; 12 + 12 approvals. A file that lost vectors fails.
     assert_eq!(counts, (78, 24));
+}
+
+/// The web app's USDC withdrawals through the binding: the action JSON byte for byte, the
+/// digest, and the web wallet's signature recovering to the account over that digest.
+#[test]
+fn hip4_send_to_evm_vectors_through_the_binding_api() {
+    let file = hip4_send_to_evm();
+    let user = str_of(&file["keys"], "userAddress").to_lowercase();
+    let vectors = file["vectors"].as_array().unwrap();
+    for vector in vectors {
+        let name = str_of(vector, "name");
+        let core = &vector["coreInput"];
+        let built = send_usdc_to_evm_typed_data(
+            str_of(core, "amount"),
+            str_of(core, "destinationRecipient"),
+            u32_of(core, "destinationDomain"),
+            u64_of(core, "gasLimit"),
+            u64_of(core, "nonce"),
+            network(vector),
+        )
+        .unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(
+            built.action_json,
+            str_of(vector, "actionJson"),
+            "{name}: action"
+        );
+        assert_eq!(built.digest, str_of(vector, "digest"), "{name}: digest");
+        let signature = alloy_primitives::hex::decode(str_of(vector, "signatureHex")).unwrap();
+        let digest = alloy_primitives::hex::decode(&built.digest).unwrap();
+        assert_eq!(
+            recover_address(signature, digest).unwrap(),
+            user,
+            "{name}: the web signature recovers to the account"
+        );
+    }
+    assert_eq!(vectors.len(), 11);
+}
+
+#[test]
+fn send_usdc_to_evm_refuses_bad_input() {
+    let recipient = "0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2a";
+    let refused = |amount: &str, recipient: &str, gas_limit: u64| {
+        matches!(
+            send_usdc_to_evm_typed_data(amount, recipient, 3, gas_limit, 1, Network::Mainnet),
+            Err(CoreError::InvalidInput { .. })
+        )
+    };
+    for amount in ["", "0", "0.00", "-2", "1e3", "2.", "1.000000001", "2\n"] {
+        assert!(refused(amount, recipient, 350_000), "{amount:?}");
+    }
+    for bad in [
+        "0x12",
+        "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2a",
+        "0x0000000000000000000000000000000000000000",
+    ] {
+        assert!(refused("2.00", bad, 350_000), "{bad:?}");
+    }
+    assert!(refused("2.00", recipient, 0), "zero gas");
+    // An agent key never signs a withdrawal, even one the core built.
+    let built =
+        send_usdc_to_evm_typed_data("2.00", recipient, 3, 350_000, 1, Network::Mainnet).unwrap();
+    assert!(matches!(
+        sign_agent_action(&built.action_json, 1, Network::Mainnet, &AGENT_KEY),
+        Err(CoreError::UnsupportedAction { kind }) if kind == "sendToEvmWithData"
+    ));
 }
 
 #[test]
@@ -547,6 +619,16 @@ fn every_text_input_is_capped() {
     too_large(
         approve_builder_fee_typed_data(address, &big, 1, Network::Mainnet).map(|a| a.action_json),
         "fee rate",
+    );
+    too_large(
+        send_usdc_to_evm_typed_data(&big, address, 3, 350_000, 1, Network::Mainnet)
+            .map(|a| a.action_json),
+        "withdrawal amount",
+    );
+    too_large(
+        send_usdc_to_evm_typed_data("2.00", &big, 3, 350_000, 1, Network::Mainnet)
+            .map(|a| a.action_json),
+        "withdrawal recipient",
     );
     let order = |price: &str, size: &str, cloid: Option<String>| OrderInput {
         asset: 100_014_800,

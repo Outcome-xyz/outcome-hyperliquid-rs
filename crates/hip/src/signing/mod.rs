@@ -502,7 +502,7 @@ impl<A: Serialize> MultiSigAction<A> {
 
 /// One value in a user-signed message, tagged with its EIP-712 type.
 ///
-/// Only the four types Hyperliquid's user-signed actions use are modelled.
+/// Only the types Hyperliquid's user-signed actions use are modelled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TypedValue<'a> {
@@ -510,10 +510,14 @@ pub enum TypedValue<'a> {
     String(&'a str),
     /// `address`, encoded as a 32-byte word, left-padded with zeros.
     Address(Address),
+    /// `uint32`, encoded as a big-endian `uint256` word.
+    Uint32(u32),
     /// `uint64`, encoded as a big-endian `uint256` word.
     Uint64(u64),
     /// `bytes32`, encoded as is.
     Bytes32(B256),
+    /// `bytes`, dynamic, hashed as `keccak256` of the bytes (empty bytes included).
+    Bytes(&'a [u8]),
 }
 
 impl TypedValue<'_> {
@@ -522,8 +526,10 @@ impl TypedValue<'_> {
         match self {
             Self::String(_) => "string",
             Self::Address(_) => "address",
+            Self::Uint32(_) => "uint32",
             Self::Uint64(_) => "uint64",
             Self::Bytes32(_) => "bytes32",
+            Self::Bytes(_) => "bytes",
         }
     }
 
@@ -532,8 +538,10 @@ impl TypedValue<'_> {
         match *self {
             Self::String(text) => keccak256(text.as_bytes()),
             Self::Address(address) => address.into_word(),
+            Self::Uint32(number) => B256::from(U256::from(number)),
             Self::Uint64(number) => B256::from(U256::from(number)),
             Self::Bytes32(word) => word,
+            Self::Bytes(bytes) => keccak256(bytes),
         }
     }
 }
@@ -675,6 +683,31 @@ mod tests {
         }];
         assert_eq!(user_signed_type("T", &hash), "T(bytes32 h)");
         assert_eq!(user_signed_type("T", &[]), "T()");
+        let more = [
+            TypedField {
+                name: "d",
+                value: TypedValue::Uint32(3),
+            },
+            TypedField {
+                name: "b",
+                value: TypedValue::Bytes(&[]),
+            },
+        ];
+        assert_eq!(user_signed_type("T", &more), "T(uint32 d,bytes b)");
+    }
+
+    #[test]
+    fn uint32_and_bytes_encode_as_eip712_words() {
+        assert_eq!(
+            TypedValue::Uint32(u32::MAX).encode(),
+            TypedValue::Uint64(u64::from(u32::MAX)).encode()
+        );
+        // Dynamic `bytes` contribute the hash of their contents, empty bytes included.
+        assert_eq!(TypedValue::Bytes(&[]).encode(), keccak256([]));
+        assert_eq!(
+            TypedValue::Bytes(&[0xab, 0xcd]).encode(),
+            keccak256([0xab, 0xcd])
+        );
     }
 
     #[test]

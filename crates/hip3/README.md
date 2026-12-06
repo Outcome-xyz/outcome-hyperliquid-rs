@@ -2,6 +2,19 @@
 
 Discover instruments and read market data for Hyperliquid builder-deployed perpetuals. HIP-3 support is read-only.
 
+Part of the [Outcome Hyperliquid Rust SDK](https://github.com/Outcome-xyz/outcome-hyperliquid-rs) by [Outcome Labs](https://outcome.xyz). This crate uses [outcome-hip](https://crates.io/crates/outcome-hip) for shared protocol types and transports. For prediction markets, use [outcome-hip4](https://crates.io/crates/outcome-hip4).
+
+## Installation
+
+Add this to `Cargo.toml` for market discovery and blocking HTTP reads:
+
+```toml
+[dependencies]
+outcome-hip3 = "0.1.0"
+```
+
+## Example
+
 From the workspace root, query the `xyz` DEX on mainnet without a wallet:
 
 ```sh
@@ -19,4 +32,4 @@ For several DEXes, create one `InfoClient`, fetch `market_data::perp_dexs(&info)
 | Stream mids, books, trades or candles | `ws` | `ws::MarketStream`, `ws::Subscription` |
 | Resolve a saved DEX registry and metadata snapshot offline | `default-features = false` | `registry::instruments` |
 
-Each instrument carries its network, exchange asset ID and size precision. Filtering delisted markets preserves the original exchange indices. The optional `verification` and `local-signer` features expose [shared signing utilities](../hip/README.md).
+Each instrument carries its network, exchange asset ID and size precision. Filtering delisted markets preserves the original exchange indices. The optional `verification` and `local-signer` features expose the shared signing utilities from `outcome-hip`.

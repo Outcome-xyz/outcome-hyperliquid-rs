@@ -2,9 +2,11 @@
 
 mod common;
 
-use common::{any_order, b256, build_l1, build_user_signed, chain, label, str_of, u64_of};
+use common::{any_order, b256, build_l1, build_user_signed, chain, label, str_of, u32_of, u64_of};
 use outcome_hip::signing::{Context, agent_digest, connection_id};
-use outcome_hip4::actions::{AgentAction, format_outcome_price, strip_zeros};
+use outcome_hip4::actions::{
+    AgentAction, SendToEvmWithData, format_outcome_price, strip_zeros, usdc_token,
+};
 use serde_json::Value;
 
 /// What the generator printed. A file that silently lost vectors fails here.
@@ -12,6 +14,7 @@ const L1_COUNT: usize = 42;
 const USER_SIGNED_COUNT: usize = 12;
 const PRICE_COUNT: usize = 53;
 const STRIP_COUNT: usize = 13;
+const SEND_TO_EVM_COUNT: usize = 11;
 
 fn l1_file() -> Value {
     serde_json::from_str(include_str!("parity/hip4/vectors/l1-actions.json")).unwrap()
@@ -23,6 +26,10 @@ fn user_signed_file() -> Value {
 
 fn price_file() -> Value {
     serde_json::from_str(include_str!("parity/hip4/vectors/price-format.json")).unwrap()
+}
+
+fn send_to_evm_file() -> Value {
+    serde_json::from_str(include_str!("parity/hip4/vectors/send-to-evm.json")).unwrap()
 }
 
 fn python_file() -> Value {
@@ -108,6 +115,75 @@ fn hip4_user_signed_vectors_match() {
             "{name}: built JSON"
         );
         assert_eq!(digest, b256(vector, "digest"), "{name}: digest");
+    }
+}
+
+/// `wallet.sendUsdcToEvm` as the Outcome web app calls it: the core writes the JSON hip4
+/// posted, byte for byte, and the digest viem hashed from the typed data hip4 showed the wallet.
+#[test]
+fn hip4_send_to_evm_vectors_match() {
+    let file = send_to_evm_file();
+    assert_eq!(file["sdk"], "1.4.0");
+    assert_eq!(file["viem"], "2.48.1");
+    assert_eq!(
+        file["keys"]["userAddress"],
+        python_file()["keys"]["userAddress"]
+    );
+    let vectors = array(&file, "vectors");
+    assert_eq!(vectors.len(), SEND_TO_EVM_COUNT);
+    for vector in vectors {
+        let name = label(vector);
+        assert_eq!(vector["signedBy"], "user", "{name}");
+        let request = &vector["request"];
+        assert_eq!(vector["action"], request["action"], "{name}: action");
+        assert_eq!(
+            vector["signature"], request["signature"],
+            "{name}: signature"
+        );
+        let core = &vector["coreInput"];
+        assert_eq!(request["nonce"], core["nonce"], "{name}: request nonce");
+        // The web's own call carries the inputs the core takes, and nothing else varies.
+        let params = &vector["input"]["params"];
+        assert_eq!(params["amount"], core["amount"], "{name}: amount");
+        assert_eq!(
+            params["destinationRecipient"], core["destinationRecipient"],
+            "{name}: recipient"
+        );
+        assert_eq!(
+            params["destinationChainId"], core["destinationDomain"],
+            "{name}: domain"
+        );
+        assert_eq!(params["gasLimit"], core["gasLimit"], "{name}: gas limit");
+        assert_eq!(params["data"], "0x", "{name}: data");
+        assert_eq!(params["sourceDex"], "spot", "{name}: source dex");
+        assert_eq!(params["addressEncoding"], "hex", "{name}: encoding");
+
+        let chain = chain(vector);
+        let built = SendToEvmWithData::usdc(
+            chain,
+            str_of(core, "amount"),
+            str_of(core, "destinationRecipient"),
+            u32_of(core, "destinationDomain"),
+            u64_of(core, "gasLimit"),
+            u64_of(core, "nonce"),
+        )
+        .unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(
+            serde_json::to_string(&built).unwrap(),
+            str_of(vector, "actionJson"),
+            "{name}: built JSON"
+        );
+        assert_eq!(
+            built.digest().unwrap(),
+            b256(vector, "digest"),
+            "{name}: digest"
+        );
+        assert_eq!(built.token(), usdc_token(chain), "{name}: token");
+        assert_eq!(
+            built.token(),
+            str_of(&vector["action"], "token"),
+            "{name}: token"
+        );
     }
 }
 

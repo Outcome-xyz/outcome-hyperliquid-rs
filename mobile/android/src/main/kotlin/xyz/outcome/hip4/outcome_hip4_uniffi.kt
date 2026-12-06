@@ -760,6 +760,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_outcome_hip4_uniffi_checksum_func_recover_public_key(
     ): Int
+    external fun uniffi_outcome_hip4_uniffi_checksum_func_send_usdc_to_evm_typed_data(
+    ): Int
     external fun uniffi_outcome_hip4_uniffi_checksum_func_sign_agent_action(
     ): Int
     external fun ffi_outcome_hip4_uniffi_uniffi_contract_version(
@@ -805,6 +807,8 @@ internal object UniffiLib {
     external fun uniffi_outcome_hip4_uniffi_fn_func_recover_address(`signature`: RustBuffer.ByValue,`messageHash`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_outcome_hip4_uniffi_fn_func_recover_public_key(`signature`: RustBuffer.ByValue,`messageHash`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_outcome_hip4_uniffi_fn_func_send_usdc_to_evm_typed_data(`amount`: RustBuffer.ByValue,`destinationRecipient`: RustBuffer.ByValue,`destinationDomain`: Int,`gasLimit`: Long,`nonce`: Long,`network`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_outcome_hip4_uniffi_fn_func_sign_agent_action(`actionJson`: RustBuffer.ByValue,`nonce`: Long,`network`: RustBuffer.ByValue,`key`: ForeignBytes.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -967,6 +971,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_recover_public_key() and 0xFFFF) != 19799) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_send_usdc_to_evm_typed_data() and 0xFFFF) != 19836) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_sign_agent_action() and 0xFFFF) != 35872) {
@@ -1523,7 +1530,8 @@ public object FfiConverterTypeSubBuilderInput: FfiConverterRustBuffer<SubBuilder
 
 
 /**
- * An approval the account's own wallet signs: the action to post and the digest to sign.
+ * An action the account's own wallet signs (an approval or a withdrawal): the action to
+ * post and the digest to sign.
  */
 data class UserSignedAction (
     /**
@@ -2382,6 +2390,41 @@ public object FfiConverterSequenceTypeSubBuilderInput: FfiConverterRustBuffer<Li
         
         FfiConverterByteArray.lower(`signature`),
         FfiConverterByteArray.lower(`messageHash`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The `sendToEvmWithData` action, and the digest the account's wallet signs, withdrawing
+         * `amount` USDC from the account's spot balance to `destination_recipient` on the chain with
+         * CCTP domain `destination_domain` (3 for Arbitrum, 0 for Ethereum: not the EVM chain id),
+         * through Circle CCTP.
+         *
+         * This is the action `@outcome.xyz/hip4` `1.4.0`'s `wallet.sendUsdcToEvm` builds for the
+         * Outcome web app: the network's USDC token, `sourceDex` `"spot"`, `addressEncoding` `"hex"`
+         * and `data` `"0x"`. The web passes 350000 as `gas_limit`. `amount` (the web sends two
+         * decimals, such as `"10.00"`) and `destination_recipient` are signed exactly as written.
+         *
+         * # Errors
+         *
+         * [`CoreError::InputTooLarge`] if the text is longer than 256 KiB in all;
+         * [`CoreError::InvalidInput`] if `amount` is not a plain unsigned decimal above zero with at
+         * most eight decimals, if `destination_recipient` is not `0x` and 40 hex digits in lowercase
+         * or valid checksum case, or is the zero address, or if `gas_limit` is zero.
+         */
+    @Throws(CoreException::class) fun `sendUsdcToEvmTypedData`(`amount`: kotlin.String, `destinationRecipient`: kotlin.String, `destinationDomain`: kotlin.UInt, `gasLimit`: kotlin.ULong, `nonce`: kotlin.ULong, `network`: Network): UserSignedAction {
+            return FfiConverterTypeUserSignedAction.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_outcome_hip4_uniffi_fn_func_send_usdc_to_evm_typed_data(
+    
+        
+        FfiConverterString.lower(`amount`),
+        FfiConverterString.lower(`destinationRecipient`),
+        FfiConverterUInt.lower(`destinationDomain`),
+        FfiConverterULong.lower(`gasLimit`),
+        FfiConverterULong.lower(`nonce`),
+        FfiConverterTypeNetwork.lower(`network`),_status)
 }
     )
     }
