@@ -1,8 +1,8 @@
 //! Hyperliquid HIP-4 trading actions, ready for a signer.
 //!
 //! This crate builds and checks the actions an agent key signs for a trader, the wire
-//! decimals they carry and the price text that goes into them, and the two approvals the
-//! trader's wallet signs first. It holds no key, opens no socket and makes no nonce; the
+//! decimals they carry and the price text that goes into them, the two approvals the
+//! trader's wallet signs first, and the USDC withdrawal the wallet signs to move funds out. It holds no key, opens no socket and makes no nonce; the
 //! hashes it hands on are computed by `outcome_hip::signing`.
 //!
 //! # Wire form
@@ -46,6 +46,14 @@
 //! exchange is posted and gives the EIP-712 digest the wallet signs (through
 //! `outcome_hip::signing::user_signed_digest`, with `signatureChainId` `0xa4b1` on mainnet
 //! and `0x66eee` on testnet). They are not agent actions, so `from_json` does not read them.
+//!
+//! # Transfers
+//!
+//! [`SendToEvmWithData`] is the USDC withdrawal the account's own wallet signs: `HyperCore`
+//! spot USDC to an EVM chain through Circle CCTP, built as `@outcome.xyz/hip4` `1.4.0`'s
+//! `wallet.sendUsdcToEvm` builds it for the Outcome web app. Like the approvals it writes
+//! the JSON the exchange is posted and gives the EIP-712 digest the wallet signs, and
+//! `from_json` does not read it: an agent key cannot move funds.
 
 /// A literal string on the wire, such as an action's `type`: serializes as the literal
 /// and reads back only from that literal, so a stored action cannot be relabelled.
@@ -86,6 +94,7 @@ mod error;
 mod order;
 mod parse;
 mod price;
+mod transfer;
 
 pub use account::{Abstraction, AgentSetAbstraction, SetReferrer};
 pub use approval::{ApproveAgent, ApproveBuilderFee};
@@ -100,6 +109,9 @@ pub use error::{Error, MAX_ECHO_CHARS, echo};
 pub use order::{AssetId, Cloid, Order, OrderAction, OrderType, Tif, asset_id};
 pub use parse::AgentAction;
 pub use price::{format_outcome_price, strip_zeros};
+pub use transfer::{
+    DEFAULT_CCTP_GAS_LIMIT, SendToEvmWithData, USDC_TOKEN_MAINNET, USDC_TOKEN_TESTNET, usdc_token,
+};
 
 /// Pins that the public enums may grow without a breaking release: a match outside this
 /// crate needs a wildcard arm. Each block below must fail to compile.

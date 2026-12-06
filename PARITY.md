@@ -7,11 +7,12 @@ The protocol reference is the [official Hyperliquid Python SDK](https://github.c
 - `just test` runs the Rust tests against committed fixtures.
 - `just parity::python-check` regenerates the [shared signing vectors](crates/hip/tests/parity) and [HIP-4 trading and deployer vectors](crates/hip4/tests/parity), then checks the frozen mobile action hashes, digests and signatures with the Python reference.
 - `just parity::python-update` rewrites the generated Python vectors after an intentional reference change. Review the diff before committing.
+- `just parity::hip4-check` regenerates the [USDC withdrawal vectors](crates/hip4/tests/parity/hip4/vectors/send-to-evm.json) from `@outcome.xyz/hip4` 1.4.0 and viem 2.48.1 and checks them for drift; `just parity::hip4-update` rewrites them. Both need Node and npm.
 - The [testnet runbook](TESTNET.md) covers live reads and the signed order lifecycle.
 
 ## Fixture provenance
 
-The events, market data, portfolio and order snapshots exercise Rust product behavior. They were originally captured from the Outcome TypeScript SDK. The [mobile regression vectors](crates/hip4/tests/parity/hip4/vectors) were captured with `@outcome.xyz/hip4` 1.4.0 and viem 2.48.1. Their original headers record that provenance, including historical regeneration commands. Swift and Kotlin use the same files shipped with releases. Expected price strings are product regression cases.
+The events, market data, portfolio and order snapshots exercise Rust product behavior. They were originally captured from the Outcome TypeScript SDK. The [mobile regression vectors](crates/hip4/tests/parity/hip4/vectors) were captured with `@outcome.xyz/hip4` 1.4.0 and viem 2.48.1. Their original headers record that provenance, including historical regeneration commands. The withdrawal vectors (`send-to-evm.json`) drive `wallet.sendUsdcToEvm` as the Outcome web app calls it and have a committed generator. Swift and Kotlin use the same files shipped with releases. Expected price strings are product regression cases.
 
 ## Workflows
 
@@ -22,6 +23,7 @@ The events, market data, portfolio and order snapshots exercise Rust product beh
 | Builder fees | Owner-wallet approval and revocation, ceiling and approved-builder reads, per-order overrides, splits | Approval digest, defaults, overrides, split batches | IOC buy filled 2 shares at 0.52. Its accepted transaction carried the testnet Outcome builder, zero builder fee and configured SDK sub-builder share. **Pending:** nonzero builder fee paid on a fill and volume credited to the sub-builder |
 | Share conversions | Split, merge outcome, merge question, negate; exact or maximum amounts | Six action and signing vectors | **Pending** |
 | Discovery and market data | Metadata, templates, settlements, books, trades; event catalog with search, categories and pagination; two-sided prices; candles; live outcome and perp charts; asset contexts; catalog updates; WebSocket reconnect | Regression fixtures for events, prices, candle requests and subscription channels; reconnect replay; catalog update payloads | Public reads |
+| USDC withdrawal | `sendToEvmWithData` through Circle CCTP: action and owner-wallet digest only; the app signs and submits | Eleven vectors from the web SDK on both networks: JSON byte for byte, digest, wallet signature | **Pending:** not submitted; never sent from a test |
 | Accounts | Spot balances, open orders across venues, fills, 30-day outcome activity, non-funding ledger, marked positions, ten-second polling | Regression tests on fixed and testnet snapshots | Read-only account example |
 | Deployer | Activation, registration, settlement, sub-deployers, multisig digests | Python SDK vectors; loopback submission | **Pending:** live deployment and settlement |
 | Rewards | Programme totals and periods | Read fixtures | — |

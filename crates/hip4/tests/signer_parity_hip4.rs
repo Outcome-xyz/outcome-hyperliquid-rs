@@ -17,6 +17,10 @@ fn user_signed_file() -> Value {
     serde_json::from_str(include_str!("parity/hip4/vectors/user-signed.json")).unwrap()
 }
 
+fn send_to_evm_file() -> Value {
+    serde_json::from_str(include_str!("parity/hip4/vectors/send-to-evm.json")).unwrap()
+}
+
 #[test]
 fn keys_match_the_files() {
     for file in [l1_file(), user_signed_file()] {
@@ -75,6 +79,28 @@ fn hip4_user_signed_signatures_match() {
         let digest = b256(vector, "digest");
         let sig = sign_digest(&USER_KEY, digest).unwrap();
         // `signature` is the `request.signature` hip4 posted.
+        assert_eq!(sig, signature(vector), "{name}: signature");
+        assert_eq!(sig.recover(digest).unwrap(), user, "{name}: recovers");
+    }
+}
+
+#[test]
+fn hip4_send_to_evm_signatures_match() {
+    let file = send_to_evm_file();
+    assert_eq!(
+        b256(&file["keys"], "userPrivateKey").as_slice(),
+        USER_KEY.as_slice()
+    );
+    let vectors = file["vectors"].as_array().unwrap();
+    assert_ne!(vectors.len(), 0, "no vectors to check");
+    let user = address_of(&USER_KEY).unwrap();
+    assert_eq!(user, address(&file["keys"], "userAddress"));
+    for vector in vectors {
+        let name = str_of(vector, "name");
+        // The trading crate checks that this digest is what the transfer hashes to.
+        let digest = b256(vector, "digest");
+        let sig = sign_digest(&USER_KEY, digest).unwrap();
+        // `signature` is the `request.signature` hip4 posted after the wallet signed.
         assert_eq!(sig, signature(vector), "{name}: signature");
         assert_eq!(sig.recover(digest).unwrap(), user, "{name}: recovers");
     }
