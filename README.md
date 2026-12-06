@@ -12,7 +12,7 @@
 [![Minimum Rust version 1.94.1](https://img.shields.io/badge/MSRV-1.94.1-blue)](Cargo.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Rust SDK for Hyperliquid, developed by [Outcome Labs](https://outcome.xyz).\
+Rust SDK for [Hyperliquid](https://app.hyperliquid.xyz), developed by [Outcome Labs](https://outcome.xyz).\
 Discover, trade, deploy and settle [HIP-4 prediction markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets).\
 Discover [HIP-3 perpetuals](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-3-builder-deployed-perpetuals) and read or stream their market data. HIP-3 support is read-only.
 
