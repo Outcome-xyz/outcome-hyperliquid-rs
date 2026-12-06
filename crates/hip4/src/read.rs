@@ -44,7 +44,9 @@ pub struct SettledOutcome {
     pub spec: crate::Outcome,
     /// Decimal first-side payout fraction; no rounding is performed.
     pub settle_fraction: String,
-    /// Protocol settlement detail, possibly a template marker.
+    /// Protocol settlement detail, possibly a template marker. Empty when the
+    /// response omits it, as a Hydromancer-rendered `settledOutcome` can.
+    #[serde(default)]
     pub details: String,
     /// Parent question, when this is a named or fallback outcome.
     #[serde(default, skip_serializing_if = "Option::is_none")]
