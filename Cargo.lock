@@ -1170,7 +1170,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "outcome-hip"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
@@ -1190,7 +1190,7 @@ dependencies = [
 
 [[package]]
 name = "outcome-hip3"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "outcome-hip",
  "serde",
@@ -1200,7 +1200,7 @@ dependencies = [
 
 [[package]]
 name = "outcome-hip4"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "alloy-primitives",
  "anyhow",
@@ -1222,7 +1222,7 @@ dependencies = [
 
 [[package]]
 name = "outcome-hip4-uniffi"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "alloy-primitives",
  "k256",
