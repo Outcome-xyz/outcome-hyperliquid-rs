@@ -1,9 +1,8 @@
 //! Decimal strings in the exact form the exchange hashes.
 //!
-//! The exchange strips trailing zeros before it hashes an action, so `"0.50"` signed by
-//! the app and `"0.5"` hashed by the exchange recover to different signers. The types
-//! here only ever hold the canonical form, so a non-canonical string never reaches a
-//! signature.
+//! The exchange refuses an order whose price or size is not a canonical decimal, such as
+//! `"0.50"` or `"010"`. The types here only ever hold the canonical form and refuse
+//! anything else, so a non-canonical string never reaches a signature.
 
 use std::fmt;
 
