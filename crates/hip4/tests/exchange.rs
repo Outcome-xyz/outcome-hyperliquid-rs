@@ -1139,11 +1139,11 @@ fn share_conversions_match_typescript_wire_and_signatures() {
     let conversions = [
         SplitOutcome {
             outcome: 5,
-            amount: "12.500",
+            amount: "12.5",
         },
         MergeOutcome {
             outcome: 5,
-            amount: Exact("10.000"),
+            amount: Exact("10"),
         },
         MergeOutcome {
             outcome: 5,
@@ -1151,7 +1151,7 @@ fn share_conversions_match_typescript_wire_and_signatures() {
         },
         MergeQuestion {
             question: 3,
-            amount: Exact("0.010"),
+            amount: Exact("0.01"),
         },
         MergeQuestion {
             question: 3,
@@ -1186,6 +1186,217 @@ fn share_conversions_match_typescript_wire_and_signatures() {
     for (req, v) in task.join().unwrap().iter().zip(vectors) {
         assert_eq!(req["action"], v["action"]);
     }
+}
+
+/// Inputs the TypeScript SDK's canonical-decimal change (Outcome-xyz/hip4#32) normalises to a
+/// positive amount, with its output. This SDK parses them the same way and signs the same text.
+const TS_NORMALISED: [(&str, &str); 6] = [
+    ("0011.11", "11.11"),
+    ("000.5", "0.5"),
+    ("1.0", "1"),
+    ("12.3400", "12.34"),
+    ("5", "5"),
+    ("0.65", "0.65"),
+];
+
+/// Inputs that TypeScript normalises to zero. Both SDKs refuse a zero share-conversion amount.
+const TS_ZERO: [&str; 3] = ["00", "0.000", "0"];
+
+/// Inputs that TypeScript normalises but this SDK refuses, on purpose: the crate's plain-decimal
+/// parser (shared with the order builders) takes no sign, exponent, or leading or trailing `.`.
+/// TypeScript turns these into "0.5", "5", "0.25", "0" (three times), "1", and the expanded
+/// exponent forms.
+const TS_NORMALISED_RUST_REFUSES: [&str; 17] = [
+    ".5",
+    "+5",
+    "+0.25",
+    "-0",
+    "-0.0",
+    "-.0",
+    "1.",
+    "1e21",
+    "1E+21",
+    "1.5e3",
+    "1.5E-3",
+    "1e-7",
+    "123.456e-2",
+    "0.00012e4",
+    "5e0",
+    "1e-05",
+    "2.5e100",
+];
+
+/// The inputs the TypeScript SDK refuses outright.
+const TS_REJECTED: [&str; 28] = [
+    "",
+    " ",
+    " 1.5",
+    "1.5 ",
+    "\t1",
+    "1\n",
+    "1,5",
+    "1,000.5",
+    "1.2.3",
+    "..5",
+    ".",
+    "+",
+    "-",
+    "+-1",
+    "e5",
+    "1e",
+    "1e+",
+    "1e2.5",
+    "NaN",
+    "Infinity",
+    "-Infinity",
+    "abc",
+    "0x10",
+    "1_000",
+    "-5",
+    "-0.1",
+    "-1e-7",
+    "1e5000",
+];
+
+fn every_conversion(amount: &str) -> [outcome_hip4::trading::ShareConversion<'_>; 4] {
+    use outcome_hip4::trading::{MergeAmount::Exact, ShareConversion::*};
+    [
+        SplitOutcome { outcome: 5, amount },
+        MergeOutcome {
+            outcome: 5,
+            amount: Exact(amount),
+        },
+        MergeQuestion {
+            question: 3,
+            amount: Exact(amount),
+        },
+        NegateOutcome {
+            question: 3,
+            outcome: 5,
+            amount,
+        },
+    ]
+}
+
+/// The exchange's canonical form: `0` or digits without a leading zero, then optionally `.`
+/// and digits that do not end in `0`.
+fn is_canonical(s: &str) -> bool {
+    let (int, frac) = s.split_once('.').map_or((s, None), |(i, f)| (i, Some(f)));
+    let int_ok = int == "0"
+        || (!int.is_empty() && !int.starts_with('0') && int.bytes().all(|b| b.is_ascii_digit()));
+    let frac_ok = frac.is_none_or(|f| {
+        !f.is_empty() && !f.ends_with('0') && f.bytes().all(|b| b.is_ascii_digit())
+    });
+    int_ok && frac_ok
+}
+
+fn assert_refused(amount: &str, reason: Option<&str>) {
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, "http://127.0.0.1:9").unwrap();
+    for conversion in every_conversion(amount) {
+        let result = client.convert_shares(conversion, Context::new(1), Address::ZERO, |_| {
+            panic!("signed a refused amount {amount:?}")
+        });
+        match result {
+            Err(ExchangeError::InvalidOrder(message)) => {
+                if let Some(reason) = reason {
+                    assert_eq!(message, reason, "{amount:?} in {conversion:?}");
+                }
+            }
+            other => panic!("{amount:?} in {conversion:?}: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn share_conversions_refuse_what_typescript_refuses() {
+    for amount in TS_REJECTED {
+        assert_refused(amount, None);
+    }
+}
+
+#[test]
+fn share_conversions_refuse_zero_in_any_spelling() {
+    for amount in TS_ZERO.into_iter().chain(["0.0", "000.000"]) {
+        assert_refused(amount, Some("conversion amount must be positive"));
+    }
+}
+
+#[test]
+fn share_conversions_refuse_signs_exponents_and_bare_points_typescript_normalises() {
+    for amount in TS_NORMALISED_RUST_REFUSES.into_iter().chain(["10.", "-1"]) {
+        assert_refused(amount, None);
+    }
+}
+
+#[test]
+fn share_conversions_sign_the_canonical_form_typescript_signs() {
+    // The TypeScript table, plus leading and trailing zeros the canonical form strips.
+    let cases: Vec<(&str, &str)> = TS_NORMALISED
+        .into_iter()
+        .chain([
+            ("007", "7"),
+            ("0007.10", "7.1"),
+            ("12.500", "12.5"),
+            ("00.5", "0.5"),
+            ("01", "1"),
+            ("0.50", "0.5"),
+            ("1.10", "1.1"),
+            ("100", "100"),
+            ("0.01", "0.01"),
+            ("0.123456789", "0.123456789"),
+            ("1000000000000000000000", "1000000000000000000000"),
+        ])
+        .collect();
+    let (url, task) = server(vec![json!({"status":"ok"}); cases.len() * 4]);
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, &url).unwrap();
+    let key = SigningKey::from_slice(&[1; 32]).unwrap();
+    let signer = signer_of(&key);
+    for (amount, _) in &cases {
+        for conversion in every_conversion(amount) {
+            client
+                .convert_shares(conversion, Context::new(1), signer, |d| Ok(sign(&key, d)))
+                .unwrap_or_else(|e| panic!("{amount:?} in {conversion:?}: {e}"));
+        }
+    }
+    let requests = task.join().unwrap();
+    assert_eq!(requests.len(), cases.len() * 4);
+    let expected = cases.iter().flat_map(|(input, out)| [(*input, *out); 4]);
+    for (req, (input, out)) in requests.iter().zip(expected) {
+        let action = req["action"].as_object().unwrap();
+        let (_, body) = action.iter().find(|(k, _)| *k != "type").unwrap();
+        let sent = body["amount"].as_str().unwrap();
+        assert_eq!(sent, out, "{input:?}");
+        assert!(is_canonical(sent), "{input:?} signed as {sent:?}");
+        assert!(
+            outcome_hip4::actions::WireSize::parse(sent).is_ok(),
+            "{sent:?}"
+        );
+    }
+}
+
+#[test]
+fn share_conversion_normalised_amount_signs_like_its_canonical_form() {
+    use outcome_hip4::trading::{MergeAmount::Exact, ShareConversion::MergeOutcome};
+    let (url, task) = server(vec![json!({"status":"ok"}); 2]);
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, &url).unwrap();
+    let key = SigningKey::from_slice(&[1; 32]).unwrap();
+    let signer = signer_of(&key);
+    let mut digests = Vec::new();
+    for amount in ["0012.500", "12.5"] {
+        let conversion = MergeOutcome {
+            outcome: 5,
+            amount: Exact(amount),
+        };
+        client
+            .convert_shares(conversion, Context::new(1), signer, |d| {
+                digests.push(d);
+                Ok(sign(&key, d))
+            })
+            .unwrap();
+    }
+    assert_eq!(digests[0], digests[1]);
+    let requests = task.join().unwrap();
+    assert_eq!(requests[0]["action"], requests[1]["action"]);
 }
 
 #[test]
