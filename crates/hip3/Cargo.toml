@@ -1,6 +1,6 @@
 [package]
 name = "outcome-hip3"
-version = "0.1.1"
+version = "0.1.2"
 description = "Discovery and market data for Hyperliquid builder-deployed perpetuals"
 edition.workspace = true
 rust-version.workspace = true
@@ -19,7 +19,7 @@ verification = ["outcome-hip/verification"]
 local-signer = ["verification", "outcome-hip/local-signer"]
 
 [dependencies]
-outcome-hip = { path = "../hip", version = "0.1.1", default-features = false }
+outcome-hip = { path = "../hip", version = "0.1.2", default-features = false }
 serde.workspace = true
 serde_json = "1"
 thiserror.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "outcome-hip4"
-version = "0.1.1"
+version = "0.1.2"
 description = "Hyperliquid outcome markets, retail trading and optional deployment"
 edition.workspace = true
 rust-version.workspace = true
@@ -23,7 +23,7 @@ templates = ["dep:time"]
 rewards = ["http"]
 
 [dependencies]
-outcome-hip = { path = "../hip", version = "0.1.1", default-features = false }
+outcome-hip = { path = "../hip", version = "0.1.2", default-features = false }
 reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "json"], optional = true }
 tokio = { version = "1", features = ["rt"], optional = true }
 bigdecimal = { version = "0.4.11", optional = true }

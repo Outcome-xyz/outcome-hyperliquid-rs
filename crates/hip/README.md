@@ -10,7 +10,7 @@ Add this to `Cargo.toml` to use the shared APIs directly:
 
 ```toml
 [dependencies]
-outcome-hip = "0.1.1"
+outcome-hip = "0.1.2"
 ```
 
 ## Compute a digest offline
