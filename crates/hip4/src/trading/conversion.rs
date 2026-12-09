@@ -1,12 +1,11 @@
 //! Convert outcome shares and quote tokens with an L1-signed userOutcome action.
-use super::{
-    Address, B256, Context, ExchangeClient, ExchangeError, Signature, Value, json, sizing,
-};
+use super::{Address, B256, Context, ExchangeClient, ExchangeError, Signature, Value, json};
+use crate::actions::WireSize;
 
 /// Amount of each share type to redeem in a merge.
 #[derive(Clone, Copy, Debug)]
 pub enum MergeAmount<'a> {
-    /// Redeem a positive, plain decimal quantity.
+    /// Redeem a positive quantity written as a canonical decimal, such as `"10"` or `"0.5"`.
     Exact(&'a str),
     /// Redeem the maximum matched quantity available when the exchange processes the action.
     All,
@@ -21,18 +20,21 @@ impl<'a> MergeAmount<'a> {
     }
 }
 
+/// Accepts only a positive amount already in canonical wire form, which is what the
+/// exchange accepts: `0` or digits without a leading zero, then optionally `.` and digits
+/// that do not end in `0`. Non-canonical text is refused, never rewritten.
 fn amount(text: &str) -> Result<&str, ExchangeError> {
-    if sizing::decimal(text)? == 0 {
+    if text == "0" {
         return Err(ExchangeError::InvalidOrder(
             "conversion amount must be positive",
         ));
     }
-    // The pinned SDK strips only trailing fractional zeros before signing.
-    Ok(if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.')
-    } else {
-        text
-    })
+    WireSize::parse(text).map_err(|_| {
+        ExchangeError::InvalidOrder(
+            "conversion amount must be a canonical decimal: no leading or trailing zeros, sign, exponent or spaces",
+        )
+    })?;
+    Ok(text)
 }
 
 /// A share conversion. IDs are the numeric outcome or question IDs from outcome metadata.
@@ -98,7 +100,9 @@ impl ShareConversion<'_> {
 }
 
 impl ExchangeClient {
-    /// Submit one share conversion. Explicit quantities must be positive plain decimals.
+    /// Submit one share conversion. Explicit quantities must be positive canonical decimals:
+    /// no leading zero (except a single `0` before the point), no trailing zero or `.`, no
+    /// sign, exponent or spaces. `"10"` and `"0.5"` pass; `"010"`, `"10.0"` and `".5"` are refused.
     /// After an uncertain response, reconcile balances and activity before retrying.
     /// # Errors
     /// Invalid amounts fail before signing. See [`ExchangeError`] for write failures.
