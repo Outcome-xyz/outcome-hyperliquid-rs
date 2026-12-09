@@ -6,14 +6,15 @@ use super::{
 /// Amount of each share type to redeem in a merge.
 #[derive(Clone, Copy, Debug)]
 pub enum MergeAmount<'a> {
-    /// Redeem a positive, plain decimal quantity.
+    /// Redeem a positive plain decimal quantity, such as `"10"` or `"0.5"`. It is signed in
+    /// canonical form, so `"010.50"` goes on the wire as `"10.5"`.
     Exact(&'a str),
     /// Redeem the maximum matched quantity available when the exchange processes the action.
     All,
 }
 
-impl<'a> MergeAmount<'a> {
-    fn wire(self) -> Result<Option<&'a str>, ExchangeError> {
+impl MergeAmount<'_> {
+    fn wire(self) -> Result<Option<String>, ExchangeError> {
         match self {
             Self::Exact(text) => amount(text).map(Some),
             Self::All => Ok(None),
@@ -21,18 +22,17 @@ impl<'a> MergeAmount<'a> {
     }
 }
 
-fn amount(text: &str) -> Result<&str, ExchangeError> {
-    if sizing::decimal(text)? == 0 {
+/// Parses a positive plain decimal the way the order builders do and returns its canonical
+/// wire form: no leading zero (except a single `0` before the point), no trailing zero or
+/// `.`. Signs, exponents, whitespace and other text are refused, as is zero in any spelling.
+fn amount(text: &str) -> Result<String, ExchangeError> {
+    let value = sizing::decimal(text)?.normalized();
+    if value == 0 {
         return Err(ExchangeError::InvalidOrder(
             "conversion amount must be positive",
         ));
     }
-    // The pinned SDK strips only trailing fractional zeros before signing.
-    Ok(if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.')
-    } else {
-        text
-    })
+    Ok(value.to_plain_string())
 }
 
 /// A share conversion. IDs are the numeric outcome or question IDs from outcome metadata.
@@ -98,7 +98,9 @@ impl ShareConversion<'_> {
 }
 
 impl ExchangeClient {
-    /// Submit one share conversion. Explicit quantities must be positive plain decimals.
+    /// Submit one share conversion. Explicit quantities must be positive plain decimals and are
+    /// signed in canonical form, like order sizes: `"010"` becomes `"10"` and `"12.500"` becomes
+    /// `"12.5"`. Signs, exponents, spaces, a leading or trailing `.`, and zero are refused.
     /// After an uncertain response, reconcile balances and activity before retrying.
     /// # Errors
     /// Invalid amounts fail before signing. See [`ExchangeError`] for write failures.
