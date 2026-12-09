@@ -1139,11 +1139,11 @@ fn share_conversions_match_typescript_wire_and_signatures() {
     let conversions = [
         SplitOutcome {
             outcome: 5,
-            amount: "12.500",
+            amount: "12.5",
         },
         MergeOutcome {
             outcome: 5,
-            amount: Exact("10.000"),
+            amount: Exact("10"),
         },
         MergeOutcome {
             outcome: 5,
@@ -1151,7 +1151,7 @@ fn share_conversions_match_typescript_wire_and_signatures() {
         },
         MergeQuestion {
             question: 3,
-            amount: Exact("0.010"),
+            amount: Exact("0.01"),
         },
         MergeQuestion {
             question: 3,
@@ -1186,6 +1186,131 @@ fn share_conversions_match_typescript_wire_and_signatures() {
     for (req, v) in task.join().unwrap().iter().zip(vectors) {
         assert_eq!(req["action"], v["action"]);
     }
+}
+
+/// The non-canonical inputs `@outcome.xyz/hip4` 1.5.0 normalises before signing. The
+/// exchange only accepts canonical decimals; this SDK refuses them rather than rewrite them.
+const TS_NORMALISED: [&str; 23] = [
+    "0011.11",
+    "00",
+    "000.5",
+    ".5",
+    "+5",
+    "+0.25",
+    "-0",
+    "-0.0",
+    "-.0",
+    "1.",
+    "1.0",
+    "12.3400",
+    "0.000",
+    "1e21",
+    "1E+21",
+    "1.5e3",
+    "1.5E-3",
+    "1e-7",
+    "123.456e-2",
+    "0.00012e4",
+    "5e0",
+    "1e-05",
+    "2.5e100",
+];
+
+/// The inputs `@outcome.xyz/hip4` 1.5.0 refuses outright.
+const TS_REJECTED: [&str; 28] = [
+    "",
+    " ",
+    " 1.5",
+    "1.5 ",
+    "\t1",
+    "1\n",
+    "1,5",
+    "1,000.5",
+    "1.2.3",
+    "..5",
+    ".",
+    "+",
+    "-",
+    "+-1",
+    "e5",
+    "1e",
+    "1e+",
+    "1e2.5",
+    "NaN",
+    "Infinity",
+    "-Infinity",
+    "abc",
+    "0x10",
+    "1_000",
+    "-5",
+    "-0.1",
+    "-1e-7",
+    "1e5000",
+];
+
+fn every_conversion(amount: &str) -> [outcome_hip4::trading::ShareConversion<'_>; 4] {
+    use outcome_hip4::trading::{MergeAmount::Exact, ShareConversion::*};
+    [
+        SplitOutcome { outcome: 5, amount },
+        MergeOutcome {
+            outcome: 5,
+            amount: Exact(amount),
+        },
+        MergeQuestion {
+            question: 3,
+            amount: Exact(amount),
+        },
+        NegateOutcome {
+            question: 3,
+            outcome: 5,
+            amount,
+        },
+    ]
+}
+
+#[test]
+fn share_conversions_refuse_non_canonical_amounts_before_signing() {
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, "http://127.0.0.1:9").unwrap();
+    // Canonical but not positive, plus leading and trailing zeros the old check let through.
+    let extra = [
+        "0", "007", "0007.10", "00.5", "01", "0.0", "0.50", "10.", "1.10",
+    ];
+    for amount in TS_NORMALISED.into_iter().chain(TS_REJECTED).chain(extra) {
+        for conversion in every_conversion(amount) {
+            let result = client.convert_shares(conversion, Context::new(1), Address::ZERO, |_| {
+                panic!("signed a non-canonical amount {amount:?}")
+            });
+            assert!(
+                matches!(result, Err(ExchangeError::InvalidOrder(_))),
+                "{amount:?} in {conversion:?}: {result:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn share_conversions_sign_canonical_amounts_unchanged() {
+    // The already-canonical, positive inputs of the TypeScript table, and a few more.
+    let canonical = ["5", "0.65", "11.5", "0.01", "100", "0.123456789"];
+    let (url, task) = server(vec![json!({"status":"ok"}); canonical.len() * 4]);
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, &url).unwrap();
+    let key = SigningKey::from_slice(&[1; 32]).unwrap();
+    let signer = signer_of(&key);
+    for amount in canonical {
+        for conversion in every_conversion(amount) {
+            client
+                .convert_shares(conversion, Context::new(1), signer, |d| Ok(sign(&key, d)))
+                .unwrap_or_else(|e| panic!("{amount:?} in {conversion:?}: {e}"));
+        }
+    }
+    let requests = task.join().unwrap();
+    let sent = requests.iter().map(|req| {
+        let action = req["action"].as_object().unwrap();
+        let (_, body) = action.iter().find(|(k, _)| *k != "type").unwrap();
+        body["amount"].as_str().unwrap().to_owned()
+    });
+    let expected = canonical.iter().flat_map(|a| [*a; 4]);
+    assert!(sent.eq(expected.map(str::to_owned)));
 }
 
 #[test]

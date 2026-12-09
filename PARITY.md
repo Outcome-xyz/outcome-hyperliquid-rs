@@ -27,3 +27,11 @@ The events, market data, portfolio and order snapshots exercise Rust product beh
 | Accounts | Spot balances, open orders across venues, fills, 30-day outcome activity, non-funding ledger, marked positions, ten-second polling | Regression tests on fixed and testnet snapshots | Read-only account example |
 | Deployer | Activation, registration, settlement, sub-deployers, multisig digests | Python SDK vectors; loopback submission | **Pending:** live deployment and settlement |
 | Rewards | Programme totals and periods | Read fixtures | — |
+
+## Canonical decimals
+
+Hyperliquid accepts a decimal string only in canonical form: `0` or digits without a leading zero, then optionally `.` and digits that do not end in `0`. No sign, exponent or whitespace. Order prices and sizes (orders, modifies, batches) go through `WirePrice` and `WireSize`, and share-conversion amounts (`splitOutcome`, `mergeOutcome`, `mergeQuestion`, `negateOutcome`) go through the same check. A non-canonical string is refused before signing.
+
+`@outcome.xyz/hip4` 1.5.0 instead normalises non-canonical order and userOutcome strings before signing (`"0011.50"` becomes `"11.5"`) and refuses only text that is not a number. Both are safe on the exchange: neither ever signs a non-canonical string. The difference is deliberate. This SDK refuses rather than rewrites, so the signed amount is always the text the caller passed. `crates/hip4/tests/exchange.rs` runs every input from the TypeScript canonical-decimal tests through all four conversions: each one TypeScript normalises or refuses is refused here, and each already-canonical positive one is accepted unchanged.
+
+Out of scope: transfer and withdrawal amounts (`actions/transfer.rs`) keep their own checks, because Hyperliquid's canonical-decimal notice covers order and userOutcome strings only. This SDK has no trigger or spot orders.
