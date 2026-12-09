@@ -21,8 +21,8 @@ mod sealed {
 
 /// One `/info` request and the decoding of its response.
 ///
-/// Sealed: this trait's methods may change without a major version, and new requests may
-/// be added. Existing request types keep their constructors; a request that gains a
+/// Sealed: new requests may be added, and the hidden `payload` may change without a major
+/// version. `kind` and `decode` are stable. Existing request types keep their constructors; a request that gains a
 /// parameter gets a new type or constructor rather than a changed one. Send any of them with
 /// `InfoClient::request` or `AsyncInfoClient::request`.
 pub trait Request: sealed::Sealed {
@@ -36,8 +36,9 @@ pub trait Request: sealed::Sealed {
     #[doc(hidden)]
     fn payload(&self) -> Value;
 
-    /// Decodes the response body.
-    #[doc(hidden)]
+    /// Decodes a response body with every check a client applies. Use it for a body fetched
+    /// some other way, such as through a mirror of `/info`, so it is held to the same
+    /// contract as a direct read.
     /// # Errors
     /// Returns [`Error::Json`] or [`Error::Protocol`] when the body does not match the contract.
     fn decode(&self, body: Value) -> Result<Self::Output, Error>;
@@ -421,6 +422,78 @@ impl Request for UserAbstractionRequest {
     }
 }
 
+/// What kind of account an address is, from `userRole`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum UserRole {
+    /// The address has no account.
+    Missing,
+    /// A regular account.
+    User,
+    /// An API wallet acting for `user`.
+    Agent {
+        /// The account the agent signs for.
+        user: Address,
+    },
+    /// A vault.
+    Vault,
+    /// A sub-account of `master`.
+    SubAccount {
+        /// The account that owns the sub-account.
+        master: Address,
+    },
+}
+
+/// The account kind of an address. The exchange weighs this request at 60, three times a
+/// typical `/info` read. A role this SDK does not know is a protocol error, never a guess.
+#[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
+pub struct UserRoleRequest {
+    /// The address.
+    pub user: Address,
+}
+
+impl UserRoleRequest {
+    /// The account kind of `user`.
+    #[must_use]
+    pub fn new(user: Address) -> Self {
+        Self { user }
+    }
+}
+
+impl sealed::Sealed for UserRoleRequest {}
+
+impl Request for UserRoleRequest {
+    type Output = UserRole;
+    fn kind(&self) -> &'static str {
+        "userRole"
+    }
+    fn payload(&self) -> Value {
+        json!({"type": "userRole", "user": format!("{:#x}", self.user)})
+    }
+    fn decode(&self, body: Value) -> Result<UserRole, Error> {
+        let linked = |field: &str| {
+            body.pointer(&format!("/data/{field}"))
+                .and_then(Value::as_str)
+                .and_then(|text| text.parse::<Address>().ok())
+                .ok_or_else(|| Error::Protocol(format!("userRole is missing data.{field}")))
+        };
+        match body.get("role").and_then(Value::as_str) {
+            Some("missing") => Ok(UserRole::Missing),
+            Some("user") => Ok(UserRole::User),
+            Some("agent") => Ok(UserRole::Agent {
+                user: linked("user")?,
+            }),
+            Some("vault") => Ok(UserRole::Vault),
+            Some("subAccount") => Ok(UserRole::SubAccount {
+                master: linked("master")?,
+            }),
+            Some(other) => Err(Error::Protocol(format!("unknown userRole {other:?}"))),
+            None => Err(Error::Protocol("userRole is missing a role".into())),
+        }
+    }
+}
+
 /// Market context for one outcome side coin. Amounts stay decimal strings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -670,6 +743,46 @@ mod tests {
             AbstractionMode::Default
         );
         assert_eq!(mode.to_string(), "unifiedAccount");
+    }
+
+    #[test]
+    fn user_role_reads_every_documented_role_and_refuses_the_rest() {
+        let request = UserRoleRequest::new(Address::ZERO);
+        assert_eq!(
+            request.payload(),
+            json!({"type": "userRole", "user": "0x0000000000000000000000000000000000000000"})
+        );
+        let owner = Address::repeat_byte(0x42);
+        let owner_text = format!("{owner:#x}");
+        for (body, role) in [
+            (json!({"role": "missing"}), UserRole::Missing),
+            (json!({"role": "user"}), UserRole::User),
+            (json!({"role": "vault"}), UserRole::Vault),
+            (
+                json!({"role": "agent", "data": {"user": owner_text}}),
+                UserRole::Agent { user: owner },
+            ),
+            (
+                json!({"role": "subAccount", "data": {"master": owner_text}}),
+                UserRole::SubAccount { master: owner },
+            ),
+        ] {
+            assert_eq!(request.decode(body).unwrap(), role);
+        }
+        for body in [
+            json!({"role": "admin"}),
+            json!({"role": 1}),
+            json!({}),
+            Value::Null,
+            json!({"role": "agent"}),
+            json!({"role": "agent", "data": {"user": "not an address"}}),
+            json!({"role": "subAccount", "data": {"user": owner_text}}),
+        ] {
+            assert!(
+                matches!(request.decode(body.clone()), Err(Error::Protocol(_))),
+                "{body}"
+            );
+        }
     }
 
     #[test]

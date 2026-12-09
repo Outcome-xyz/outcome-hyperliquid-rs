@@ -41,7 +41,7 @@ pub use templates::*;
 
 #[cfg(feature = "local-signer")]
 pub use outcome_hip::signer;
-pub use outcome_hip::{network, signing};
+pub use outcome_hip::{network, price, signing};
 pub mod actions;
 #[cfg(feature = "deployer")]
 pub mod deployer;

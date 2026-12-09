@@ -150,6 +150,15 @@ mod tests {
     }
 
     #[test]
+    fn settled_outcome_echoes_compare_equal_to_what_was_submitted() {
+        let settle = |v| crate::deployer::settle_fraction(v).unwrap();
+        assert_eq!(settle("1.0"), settle("1"));
+        assert_eq!(settle("0.0"), settle("0"));
+        assert_eq!(settle("0.250"), settle("0.25"));
+        assert_ne!(settle("0.5"), settle("0.25"));
+    }
+
+    #[test]
     fn signs_exponents_and_junk_are_refused() {
         for bad in [
             "-1", "+1", "1e3", "1E3", "", ".", ".5", "1.", "01", "00", "1,5", " 1", "1 ", "abc",

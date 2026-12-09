@@ -24,7 +24,8 @@ pub use request::{
     DeployerLimitsRequest, ExchangeStatus, ExchangeStatusRequest, OutcomeContext,
     OutcomeContextsRequest, OutcomeMetaRequest, PerpAsset, PerpDex, PerpDexsRequest, PerpMeta,
     RateBudget, Request, SettledOutcomeRequest, SpotMetaRequest, TemplatesRequest, TradesRequest,
-    UnknownMode, UserAbstractionRequest, UserRateLimitRequest, live_perps,
+    UnknownMode, UserAbstractionRequest, UserRateLimitRequest, UserRole, UserRoleRequest,
+    live_perps,
 };
 
 use std::{
@@ -42,7 +43,9 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 pub struct SettledOutcome {
     /// Final outcome specification.
     pub spec: crate::Outcome,
-    /// Decimal first-side payout fraction; no rounding is performed.
+    /// Decimal first-side payout fraction; no rounding is performed. The exchange echoes a
+    /// submitted `"1"` as `"1.0"`, so compare by value, for example through
+    /// `deployer::settle_fraction`, never as text.
     pub settle_fraction: String,
     /// Protocol settlement detail, possibly a template marker. Empty when the
     /// response omits it, as a Hydromancer-rendered `settledOutcome` can.
@@ -211,6 +214,11 @@ typed_reads! {
     /// # Errors
     /// Returns HTTP/JSON errors.
     fn user_abstraction(user: Address) -> Option<AbstractionMode> = UserAbstractionRequest { user };
+
+    /// Read what kind of account an address is. Weighs 60 against the rate limit.
+    /// # Errors
+    /// Returns HTTP/JSON errors, or a protocol error for an unknown role.
+    fn user_role(user: Address) -> UserRole = UserRoleRequest { user };
 
     /// Read market contexts for every outcome side coin; empty when none are live.
     /// # Errors
