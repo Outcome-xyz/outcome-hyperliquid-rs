@@ -776,12 +776,16 @@ fn batch_modify_matches_reference_and_reconciles_replacement_id() {
     assert_eq!(requests[1]["oid"], format!("{:#x}", cid(5)));
 }
 
-/// The signing digest the exchange recomputes for `action` (the body exactly as sent).
-fn digest_of(action: &Value, nonce: u64) -> B256 {
-    outcome_hip::signing::agent_digest(
-        Chain::Testnet,
-        outcome_hip::signing::connection_id(action, Context::new(nonce)).unwrap(),
-    )
+/// The Python SDK's vector for the HTTP client's `kind` request with `always_place`.
+fn always_place_reference(kind: &str) -> Value {
+    let vectors: Value = serde_json::from_str(include_str!("parity/trading-vectors.json")).unwrap();
+    vectors["alwaysPlace"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["httpRequest"] == kind)
+        .unwrap_or_else(|| panic!("no {kind} always_place vector"))
+        .clone()
 }
 
 #[test]
@@ -823,13 +827,16 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
     let key = SigningKey::from_slice(&[1; 32]).unwrap();
     let signer =
         Address::from_raw_public_key(&key.verifying_key().to_sec1_point(false).as_bytes()[1..]);
-    let with_a = |reference: &Value| {
-        let mut action = reference["action"].clone();
-        action["a"] = json!(true);
-        action
+    // The same requests with `a: true`, hashed and signed by the Python SDK.
+    let single_a = always_place_reference("modify");
+    let batch_a = always_place_reference("batchModify");
+    let digest_of = |vector: &Value| {
+        vector["agentDigest"]
+            .as_str()
+            .unwrap()
+            .parse::<B256>()
+            .unwrap()
     };
-    let single_a = with_a(single);
-    let batch_a = with_a(batch);
     let on = ModifyOptions::default().with_always_place(true);
     assert!(on.always_place);
     assert!(!ModifyOptions::default().always_place);
@@ -837,7 +844,8 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
     // 1: single modify with the flag; a bare acknowledgement is still `Ok(None)`.
     let reply = client
         .modify_order_with(oid, &order, on, Context::new(nonce), signer, |digest| {
-            assert_eq!(digest, digest_of(&single_a, nonce));
+            assert_eq!(single_a["nonce"], nonce);
+            assert_eq!(digest, digest_of(&single_a));
             Ok(sign(&key, digest))
         })
         .unwrap();
@@ -873,7 +881,8 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
     assert!(
         client
             .modify_orders_with(&amendments, on, Context::new(1), signer, |digest| {
-                assert_eq!(digest, digest_of(&batch_a, 1));
+                assert_eq!(batch_a["nonce"], 1);
+                assert_eq!(digest, digest_of(&batch_a));
                 Ok(sign(&key, digest))
             })
             .unwrap()
@@ -901,7 +910,7 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
     let requests = task.join().unwrap();
     // Key order is wire order: `a` comes last, after `order` or `modifies`.
     let text = |i: usize| serde_json::to_string(&requests[i]["action"]).unwrap();
-    assert_eq!(text(0), serde_json::to_string(&single_a).unwrap());
+    assert_eq!(text(0), serde_json::to_string(&single_a["action"]).unwrap());
     assert!(text(0).ends_with(r#"},"a":true}"#), "{}", text(0));
     assert_eq!(requests[1]["action"], single["action"]);
     assert_eq!(
@@ -909,7 +918,7 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
         serde_json::to_string(&single["action"]).unwrap(),
         "no flag: byte-identical to the reference"
     );
-    assert_eq!(text(3), serde_json::to_string(&batch_a).unwrap());
+    assert_eq!(text(3), serde_json::to_string(&batch_a["action"]).unwrap());
     assert!(text(3).ends_with(r#"}],"a":true}"#), "{}", text(3));
     assert_eq!(
         text(4),

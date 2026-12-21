@@ -114,9 +114,16 @@ pub fn build_l1(input: &Value) -> AgentAction {
                 .collect();
             AgentAction::Cancel(CancelAction::new(cancels).unwrap())
         }
-        "modify" => AgentAction::Modify(
-            ModifyAction::new(u64_of(input, "oid"), build_order(&input["order"])).unwrap(),
-        ),
+        "modify" => {
+            let action =
+                ModifyAction::new(u64_of(input, "oid"), build_order(&input["order"])).unwrap();
+            // `alwaysPlace` is only ever written as `true`; absent means off.
+            AgentAction::Modify(match input.get("alwaysPlace") {
+                None => action,
+                Some(Value::Bool(true)) => action.always_place(),
+                Some(other) => panic!("alwaysPlace {other}"),
+            })
+        }
         "setReferrer" => AgentAction::SetReferrer(SetReferrer::new(str_of(input, "code")).unwrap()),
         "agentSetAbstraction" => {
             let abstraction = match str_of(input, "abstraction") {

@@ -79,6 +79,42 @@ fn l1_signatures_match() {
     }
 }
 
+/// `modify` and `batchModify` with `always_place`: the core's actions through the strict
+/// reader, the HTTP client's requests as the JSON it sends.
+#[test]
+fn always_place_signatures_match() {
+    let v = vectors();
+    let vectors = v["alwaysPlace"].as_array().unwrap();
+    assert_ne!(vectors.len(), 0, "no vectors to check");
+    let agent = address_of(&AGENT_KEY).unwrap();
+    for vector in vectors {
+        let name = label(vector);
+        let chain = chain(vector);
+        let nonce = u64_of(vector, "nonce");
+        let signed = if vector.get("coreInput").is_some() {
+            let reference = serde_json::to_string(&vector["action"]).unwrap();
+            let parsed = AgentAction::from_json(&reference)
+                .unwrap_or_else(|e| panic!("{name}: from_json: {e}"));
+            sign_l1_action(&parsed, nonce, chain, &AGENT_KEY).unwrap()
+        } else {
+            sign_l1_action(&vector["action"], nonce, chain, &AGENT_KEY).unwrap()
+        };
+        assert_eq!(
+            signed.action_hash,
+            b256(vector, "actionHash"),
+            "{name}: action hash"
+        );
+        let digest = agent_digest(chain, signed.action_hash);
+        assert_eq!(digest, b256(vector, "agentDigest"), "{name}: agent digest");
+        assert_eq!(signed.signature, signature(vector), "{name}: signature");
+        assert_eq!(
+            signed.signature.recover(digest).unwrap(),
+            agent,
+            "{name}: recovers"
+        );
+    }
+}
+
 #[test]
 fn user_signed_signatures_match() {
     let v = vectors();
