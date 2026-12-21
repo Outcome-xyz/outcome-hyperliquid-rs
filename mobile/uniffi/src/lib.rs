@@ -454,14 +454,31 @@ pub fn build_cancel_action(cancels: &[CancelInput]) -> Result<String, CoreError>
 
 /// Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
 ///
+/// `always_place` (default `false`, so existing Swift and Kotlin calls need no change) sets
+/// Hyperliquid's `always_place` flag, `a: true` as the last key; off, the key is left out and
+/// the action is the same as before the flag existed. Without it Hyperliquid turns a `Gtc`
+/// replacement into post only, so an edit that crosses the book is refused and the original
+/// order is cancelled all the same. With it the replacement is placed as given: an edit onto
+/// the market price fills, and the new order is placed even if cancelling the original
+/// failed (if the original filled just before, the replacement is still placed).
+///
 /// # Errors
 ///
 /// [`CoreError::InputTooLarge`] if the text is longer than 256 KiB in all; [`CoreError::InvalidInput`]
 /// if the order is refused, as for `build_order_action`.
-#[uniffi::export]
-pub fn build_modify_action(oid: u64, order: &OrderInput) -> Result<String, CoreError> {
+#[uniffi::export(default(always_place = false))]
+pub fn build_modify_action(
+    oid: u64,
+    order: &OrderInput,
+    always_place: bool,
+) -> Result<String, CoreError> {
     cap(order_texts(order))?;
-    to_json(&ModifyAction::new(oid, self::order(order)?)?)
+    let action = ModifyAction::new(oid, self::order(order)?)?;
+    to_json(&if always_place {
+        action.always_place()
+    } else {
+        action
+    })
 }
 
 /// Builds a `setReferrer` action and returns its wire JSON.

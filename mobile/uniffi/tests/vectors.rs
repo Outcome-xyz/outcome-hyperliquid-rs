@@ -35,6 +35,13 @@ fn hip4_user_signed() -> Value {
     .unwrap()
 }
 
+fn hip4_always_place() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../crates/hip4/tests/parity/hip4/vectors/modify-always-place.json"
+    ))
+    .unwrap()
+}
+
 fn hip4_send_to_evm() -> Value {
     serde_json::from_str(include_str!(
         "../../../crates/hip4/tests/parity/hip4/vectors/send-to-evm.json"
@@ -128,7 +135,16 @@ fn build(core: &Value) -> String {
                 })
                 .collect::<Vec<_>>(),
         ),
-        "modify" => build_modify_action(u64_of(core, "oid"), &order_input(&core["order"])),
+        "modify" => build_modify_action(
+            u64_of(core, "oid"),
+            &order_input(&core["order"]),
+            // Written only as `true`; absent means off.
+            match core.get("alwaysPlace") {
+                None => false,
+                Some(Value::Bool(true)) => true,
+                Some(other) => panic!("alwaysPlace {other}"),
+            },
+        ),
         "setReferrer" => build_set_referrer(str_of(core, "code")),
         "agentSetAbstraction" => build_agent_set_abstraction(match str_of(core, "abstraction") {
             "i" => AccountAbstraction::Disabled,
@@ -213,6 +229,59 @@ fn python_and_hip4_vectors_through_the_binding_api() {
     }
     // Python 36 + hip4 42 agent actions; 12 + 12 approvals. A file that lost vectors fails.
     assert_eq!(counts, (78, 24));
+}
+
+/// `modify` with `always_place` through the binding, from both references: built with the
+/// flag, the JSON has `a: true` last; the reference text signs to the reference signature.
+#[test]
+fn always_place_vectors_through_the_binding_api() {
+    let python = python();
+    let hip4 = hip4_always_place();
+    let mut count = 0;
+    for vector in python["alwaysPlace"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .chain(hip4["vectors"].as_array().unwrap())
+        // The HTTP client's requests have no core input; `batchModify` is not a binding action.
+        .filter(|v| v.get("coreInput").is_some())
+    {
+        assert_eq!(vector["coreInput"]["alwaysPlace"], true);
+        check_l1(vector);
+        count += 1;
+    }
+    // Python 4 + hip4 4 modifies with the flag.
+    assert_eq!(count, 8);
+}
+
+#[test]
+fn build_modify_action_writes_always_place_only_when_set() {
+    let order = OrderInput {
+        asset: 100_014_800,
+        is_buy: true,
+        price: "0.21".to_owned(),
+        size: "150".to_owned(),
+        reduce_only: false,
+        tif: TimeInForce::Gtc,
+        cloid: None,
+    };
+    let plain = r#"{"type":"modify","oid":123456789,"order":{"a":100014800,"b":true,"p":"0.21","s":"150","r":false,"t":{"limit":{"tif":"Gtc"}}}}"#;
+    assert_eq!(
+        build_modify_action(123_456_789, &order, false).unwrap(),
+        plain
+    );
+    let always = build_modify_action(123_456_789, &order, true).unwrap();
+    assert_eq!(
+        always,
+        format!(r#"{},"a":true}}"#, &plain[..plain.len() - 1])
+    );
+    assert!(sign_agent_action(&always, 1, Network::Mainnet, &AGENT_KEY).is_ok());
+    // `a` is left out when off, never sent as `false`.
+    let written_false = always.replace(r#""a":true"#, r#""a":false"#);
+    match sign_agent_action(&written_false, 1, Network::Mainnet, &AGENT_KEY) {
+        Err(CoreError::InvalidInput { .. }) => {}
+        other => panic!("{written_false}: {other:?}"),
+    }
 }
 
 /// The web app's USDC withdrawals through the binding: the action JSON byte for byte, the
@@ -652,7 +721,7 @@ fn every_text_input_is_capped() {
         "cloid",
     );
     too_large(
-        build_modify_action(1, &order(&big, "1", None)),
+        build_modify_action(1, &order(&big, "1", None), false),
         "modify price",
     );
     // The cap is on the call's text in all, not on each string.

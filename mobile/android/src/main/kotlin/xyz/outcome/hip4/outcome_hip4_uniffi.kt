@@ -790,7 +790,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_outcome_hip4_uniffi_fn_func_build_cancel_action(`cancels`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_outcome_hip4_uniffi_fn_func_build_modify_action(`oid`: Long,`order`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_outcome_hip4_uniffi_fn_func_build_modify_action(`oid`: Long,`order`: RustBuffer.ByValue,`alwaysPlace`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_outcome_hip4_uniffi_fn_func_build_order_action(`orders`: RustBuffer.ByValue,`network`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -946,7 +946,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() and 0xFFFF) != 17498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() and 0xFFFF) != 49409) {
+    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() and 0xFFFF) != 9231) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() and 0xFFFF) != 9141) {
@@ -2208,19 +2208,28 @@ public object FfiConverterSequenceTypeSubBuilderInput: FfiConverterRustBuffer<Li
         /**
          * Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
          *
+         * `always_place` (default `false`, so existing Swift and Kotlin calls need no change) sets
+         * Hyperliquid's `always_place` flag, `a: true` as the last key; off, the key is left out and
+         * the action is the same as before the flag existed. Without it Hyperliquid turns a `Gtc`
+         * replacement into post only, so an edit that crosses the book is refused and the original
+         * order is cancelled all the same. With it the replacement is placed as given: an edit onto
+         * the market price fills, and the new order is placed even if cancelling the original
+         * failed (if the original filled just before, the replacement is still placed).
+         *
          * # Errors
          *
          * [`CoreError::InputTooLarge`] if the text is longer than 256 KiB in all; [`CoreError::InvalidInput`]
          * if the order is refused, as for `build_order_action`.
          */
-    @Throws(CoreException::class) fun `buildModifyAction`(`oid`: kotlin.ULong, `order`: OrderInput): kotlin.String {
+    @Throws(CoreException::class) fun `buildModifyAction`(`oid`: kotlin.ULong, `order`: OrderInput, `alwaysPlace`: kotlin.Boolean = false): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.uniffi_outcome_hip4_uniffi_fn_func_build_modify_action(
     
         
         FfiConverterULong.lower(`oid`),
-        FfiConverterTypeOrderInput.lower(`order`),_status)
+        FfiConverterTypeOrderInput.lower(`order`),
+        FfiConverterBoolean.lower(`alwaysPlace`),_status)
 }
     )
     }
