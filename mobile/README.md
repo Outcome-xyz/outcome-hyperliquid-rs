@@ -28,6 +28,8 @@ Pass wire JSON from an action builder, a fresh nonce, the network and an approve
 
 `sendUsdcToEvmTypedData` builds a USDC withdrawal from the account's spot balance to an EVM chain through Circle CCTP, as the Outcome web app sends it. Pass the amount text, the recipient address, the destination's CCTP domain (3 for Arbitrum, 0 for Ethereum; not the EVM chain ID), a HyperEVM gas limit (the web uses 350000), a fresh nonce and the network. The amount and recipient are signed exactly as written.
 
+To edit a resting order, `buildModifyAction(oid:order:alwaysPlace:)` in Swift or `buildModifyAction(oid, order, alwaysPlace)` in Kotlin. `alwaysPlace` defaults to `false`, so calls without it are unchanged and sign the same action. Set it to `true` to send Hyperliquid's `always_place` flag: an edit onto the market price then fills instead of being refused as post only (which still cancels the original). The replacement is placed even if the cancel failed: if the original filled just before, the replacement is still placed.
+
 Action builders enforce the same 256 KiB encoded JSON limit as the agent signer. An oversized batch returns an input-size error during construction.
 
 For new orders, call `buildOrderAction(orders: orders, network: .testnet)` in Swift or `buildOrderAction(orders, Network.TESTNET)` in Kotlin and sign for the same network. Like the Rust client, this includes Outcome’s builder and the SDK sub-builder at a 0% builder fee. For a custom builder or to omit attribution, use `buildOrderActionWithBuilder` with a builder or `nil` / `null`. This explicit method replaces the earlier builder-argument form. See [builder and sub-builder codes](../README.md#builder-and-sub-builder-codes).

@@ -164,7 +164,7 @@ When submitting orders:
 - **Save the client order ID before signing.** It is how you find an order after a timeout.
 - **One nonce sequence per signer.** Share one `NonceCounter` per signer, and give each process its own agent.
 
-The client also covers IOC, post-only, price-protected and native market orders, decimal sizing with a minimum-notional check, mixed batches, amendments, cancellations, scheduled cancel-all, builder fees and share conversions. See the [HIP-4 trading guide](crates/hip4).
+The client also covers IOC, post-only, price-protected and native market orders, decimal sizing with a minimum-notional check, mixed batches, amendments (with an opt-in `always_place` so an edit onto the market price fills), cancellations, scheduled cancel-all, builder fees and share conversions. See the [HIP-4 trading guide](crates/hip4).
 
 For a runnable place–modify–cancel example, use [`just testnet::orders OWNER_ADDRESS`](TESTNET.md#place-modify-and-cancel). The separate [retail example](crates/hip4/examples/retail.rs) also supports external signatures.
 

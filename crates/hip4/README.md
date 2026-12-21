@@ -92,7 +92,7 @@ The network is part of the signature. If `Chain` doesn't match the endpoint, the
 | Native market order | `place_market`, `place_market_decimal` (`FrontendMarket`, wire price 0.99999 / 0.00001) |
 | Decimal sizes with a minimum-notional check | `OrderSizing::limit`, then `place_checked_limits` (rounds price half-up to five places; $1 floor by default) |
 | Several orders in one request | `place_limits`, or `place_orders` for mixed limit and market orders |
-| Amend | `modify_order`, `modify_orders` (by exchange order ID, with a fresh client ID for each replacement) |
+| Amend | `modify_order`, `modify_orders` (by exchange order ID, with a fresh client ID for each replacement); `modify_order_with`, `modify_orders_with` take `ModifyOptions` |
 | Cancel | `cancel_order` (by client ID), `cancel_orders` (by exchange ID) |
 | Cancel everything at a deadline | `schedule_cancel(Some(ms))`, refreshed with each new nonce; `None` disarms it. Needs at least five seconds of lead time. |
 | Builder fees | `approve_builder_fee` (owner wallet; zero revokes), `BuilderFee::with_splits`, `with_builder_fee`. Rates are tenths of a basis point. |
@@ -101,6 +101,8 @@ The network is part of the signature. If `Chain` doesn't match the endpoint, the
 | Check an order | `InfoClient::order_status(account, cloid)` |
 
 Batch calls sign one request and return a result per input, in input order. Some entries can succeed while others fail.
+
+An amendment is Hyperliquid's `modify`, a cancel and a new order in one request. By default Hyperliquid turns a good-til-cancelled replacement into post only, so an edit onto the market price is refused while the original order is still cancelled. `ModifyOptions::default().with_always_place(true)` sends Hyperliquid's `always_place` flag (`a: true`), and the replacement is placed as given: a crossing edit fills. The replacement is placed even if the cancel failed: if the original filled just before, the replacement is still placed. The flag is off by default, and then the request is signed exactly as before. The low-level `actions::ModifyAction::always_place` does the same for actions built offline.
 
 ### Builder code
 
