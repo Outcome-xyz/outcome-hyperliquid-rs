@@ -391,7 +391,12 @@ def main():
 def check_mobile():
     """Verify signing outputs for frozen mobile inputs using the Python reference."""
     directory = Path(__file__).parent / "hip4" / "vectors"
-    for row in json.loads((directory / "l1-actions.json").read_text())["vectors"]:
+    rows = [
+        row
+        for name in ("l1-actions.json", "modify-always-place.json")
+        for row in json.loads((directory / name).read_text())["vectors"]
+    ]
+    for row in rows:
         action, nonce, vault, mainnet = (row[k] for k in ("action", "nonce", "vaultAddress", "isMainnet"))
         hashed = action_hash(action, vault, nonce, None)
         digest = typed_digest(l1_payload(construct_phantom_agent(hashed, mainnet)))

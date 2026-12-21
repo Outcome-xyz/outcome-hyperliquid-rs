@@ -23,7 +23,7 @@ fn send_to_evm_file() -> Value {
 
 #[test]
 fn keys_match_the_files() {
-    for file in [l1_file(), user_signed_file()] {
+    for file in [l1_file(), user_signed_file(), always_place_file()] {
         let keys = &file["keys"];
         assert_eq!(b256(keys, "userPrivateKey").as_slice(), USER_KEY.as_slice());
         assert_eq!(
@@ -38,10 +38,18 @@ fn keys_match_the_files() {
     }
 }
 
+fn always_place_file() -> Value {
+    serde_json::from_str(include_str!("parity/hip4/vectors/modify-always-place.json")).unwrap()
+}
+
 #[test]
 fn hip4_l1_signatures_match() {
-    let file = l1_file();
-    let vectors = file["vectors"].as_array().unwrap();
+    let l1 = l1_file();
+    let always_place = always_place_file();
+    let vectors: Vec<&Value> = [&l1, &always_place]
+        .into_iter()
+        .flat_map(|file| file["vectors"].as_array().unwrap())
+        .collect();
     assert_ne!(vectors.len(), 0, "no vectors to check");
     let agent = address_of(&AGENT_KEY).unwrap();
     for vector in vectors {
