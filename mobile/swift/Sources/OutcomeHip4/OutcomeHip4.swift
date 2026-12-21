@@ -1793,8 +1793,9 @@ public func buildCancelAction(cancels: [CancelInput])throws  -> String  {
  *
  * `alwaysPlace` (default `false`; off, the action is the same as before the flag existed)
  * sets Hyperliquid's `always_place` flag, `a: true` as the last key. Without it Hyperliquid
- * turns a `Gtc` replacement into post only, so an edit that crosses the book is refused and
- * the original order is cancelled all the same. With it the replacement is placed as given:
+ * turns a `Gtc` replacement into post only, so an edit that crosses the book is refused; on
+ * mainnet, such an edit onto the best ask was refused as post only and the original order
+ * was cancelled. With it the replacement is placed as given:
  * an edit onto the market price fills.
  *
  * Hyperliquid replies to a successful modify, one that fills included, with only
@@ -2056,7 +2057,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() != 17498) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 18913) {
+    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 34169) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() != 9141) {

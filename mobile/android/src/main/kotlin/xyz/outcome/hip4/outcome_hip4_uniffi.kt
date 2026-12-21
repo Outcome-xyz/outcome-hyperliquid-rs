@@ -946,7 +946,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() and 0xFFFF) != 17498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() and 0xFFFF) != 18913) {
+    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() and 0xFFFF) != 34169) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() and 0xFFFF) != 9141) {
@@ -2210,8 +2210,9 @@ public object FfiConverterSequenceTypeSubBuilderInput: FfiConverterRustBuffer<Li
          *
          * `alwaysPlace` (default `false`; off, the action is the same as before the flag existed)
          * sets Hyperliquid's `always_place` flag, `a: true` as the last key. Without it Hyperliquid
-         * turns a `Gtc` replacement into post only, so an edit that crosses the book is refused and
-         * the original order is cancelled all the same. With it the replacement is placed as given:
+         * turns a `Gtc` replacement into post only, so an edit that crosses the book is refused; on
+         * mainnet, such an edit onto the best ask was refused as post only and the original order
+         * was cancelled. With it the replacement is placed as given:
          * an edit onto the market price fills.
          *
          * Hyperliquid replies to a successful modify, one that fills included, with only

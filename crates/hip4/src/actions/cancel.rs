@@ -104,16 +104,17 @@ impl ModifyAction {
     /// Sets Hyperliquid's `always_place` flag: the wire key `a: true`, written last.
     ///
     /// Off by default. Without it Hyperliquid turns a `Gtc` replacement into `Alo`
-    /// (post only), so an edit that crosses the book is refused, and the original order is
-    /// cancelled all the same. With it the replacement is placed as given: an edit onto
+    /// (post only), so an edit that crosses the book is refused; on mainnet, such an edit
+    /// onto the best ask was refused as post only and the original order was cancelled.
+    /// With it the replacement is placed as given: an edit onto
     /// the market price fills, and the new order is placed even if cancelling the original
     /// failed (if the original filled just before, the replacement is still placed).
     ///
     /// So with it on, modifying an order that is no longer open (filled, cancelled, or
-    /// already replaced: every modify gives a new exchange ID) places a second live order,
-    /// and so does a resend after an error or a bare acknowledgement. Give the replacement a
-    /// fresh client ID, send one modify per order at a time, and look the replacement up by
-    /// that client ID before sending again.
+    /// already replaced: every modify gives a new exchange ID) still places a new order,
+    /// which can leave two live orders, and so can a resend after an error or a bare
+    /// acknowledgement. Give the replacement a fresh client ID, send one modify per order at
+    /// a time, and look the replacement up by that client ID before sending again.
     #[must_use]
     pub fn always_place(mut self) -> Self {
         self.a = Some(AlwaysPlace);

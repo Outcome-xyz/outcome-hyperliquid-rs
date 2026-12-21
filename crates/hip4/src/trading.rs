@@ -423,14 +423,14 @@ pub struct ModifyOptions {
     /// by default, and then left out of the action.
     ///
     /// Without it Hyperliquid turns a good-til-cancelled replacement into post only, so an
-    /// edit that crosses the book is refused, and the original order is cancelled all the
-    /// same. With it the replacement is placed as given: an edit onto the market price
+    /// edit that crosses the book is refused; on mainnet, such an edit onto the best ask
+    /// was refused as post only and the original order was cancelled. With it the replacement is placed as given: an edit onto the market price
     /// fills, and the new order is placed even if cancelling the original failed (if the
     /// original filled just before, the replacement is still placed).
     ///
     /// So with it on, a modify of an order that is no longer open (filled, cancelled, or
     /// already replaced by an earlier modify; every modify gives the order a new exchange
-    /// ID) places a second live order. A second edit sent before the new ID is fetched, a
+    /// ID) still places a new order, which can leave two live orders. A second edit sent before the new ID is fetched, a
     /// double tap, or a resend after an error, `Unconfirmed` or `Ok(None)` all do this. Send
     /// one modify per order at a time, give every replacement a fresh client ID, and after
     /// anything but a confirmed result look up the replacement by that client ID
@@ -763,8 +763,9 @@ impl ExchangeClient {
     /// Sends the default [`ModifyOptions`]; see [`Self::modify_order_with`].
     /// # Errors
     /// Returns signer, rejection and unconfirmed submission errors. Never retries. A
-    /// [`ExchangeError::Rejected`] modify can still have cancelled the original (a refused
-    /// crossing edit does); check the original and the replacement before acting.
+    /// [`ExchangeError::Rejected`] modify can still have cancelled the original (observed on
+    /// mainnet for a crossing edit refused as post only); check the original and the
+    /// replacement before acting.
     pub fn modify_order(
         &self,
         oid: u64,
