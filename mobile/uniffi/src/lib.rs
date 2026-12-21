@@ -454,9 +454,11 @@ pub fn build_cancel_action(cancels: &[CancelInput]) -> Result<String, CoreError>
 
 /// Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
 ///
-/// `always_place` (default `false`, so existing Swift and Kotlin calls need no change) sets
-/// Hyperliquid's `always_place` flag, `a: true` as the last key; off, the key is left out and
-/// the action is the same as before the flag existed. Without it Hyperliquid turns a `Gtc`
+/// `always_place` (`alwaysPlace` in Swift and Kotlin; default `false`, so existing calls need
+/// no source change) sets Hyperliquid's `always_place` flag, `a: true` as the last key; off,
+/// the key is left out and the action is the same as before the flag existed. Adding the
+/// argument changed this function's binding checksum: ship the library with the Swift and
+/// Kotlin sources generated from it. Without it Hyperliquid turns a `Gtc`
 /// replacement into post only, so an edit that crosses the book is refused and the original
 /// order is cancelled all the same. With it the replacement is placed as given: an edit onto
 /// the market price fills, and the new order is placed even if cancelling the original

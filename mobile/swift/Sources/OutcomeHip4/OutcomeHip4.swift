@@ -1791,9 +1791,11 @@ public func buildCancelAction(cancels: [CancelInput])throws  -> String  {
 /**
  * Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
  *
- * `always_place` (default `false`, so existing Swift and Kotlin calls need no change) sets
- * Hyperliquid's `always_place` flag, `a: true` as the last key; off, the key is left out and
- * the action is the same as before the flag existed. Without it Hyperliquid turns a `Gtc`
+ * `always_place` (`alwaysPlace` in Swift and Kotlin; default `false`, so existing calls need
+ * no source change) sets Hyperliquid's `always_place` flag, `a: true` as the last key; off,
+ * the key is left out and the action is the same as before the flag existed. Adding the
+ * argument changed this function's binding checksum: ship the library with the Swift and
+ * Kotlin sources generated from it. Without it Hyperliquid turns a `Gtc`
  * replacement into post only, so an edit that crosses the book is refused and the original
  * order is cancelled all the same. With it the replacement is placed as given: an edit onto
  * the market price fills, and the new order is placed even if cancelling the original
@@ -2046,7 +2048,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() != 17498) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 9231) {
+    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 39231) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() != 9141) {

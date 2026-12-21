@@ -140,8 +140,14 @@ final class VectorTests: XCTestCase {
             }
             return try buildCancelAction(cancels: cancels)
         case "modify":
-            return try buildModifyAction(
-                oid: uint64(core, "oid"), order: orderInput(object(core, "order")))
+            let oid = try uint64(core, "oid")
+            let order = try orderInput(object(core, "order"))
+            guard let flag = core["alwaysPlace"] else {
+                return try buildModifyAction(oid: oid, order: order)
+            }
+            // Written only as `true`; absent means off.
+            XCTAssertEqual(flag as? Bool, true, "alwaysPlace is true")
+            return try buildModifyAction(oid: oid, order: order, alwaysPlace: true)
         case "setReferrer":
             return try buildSetReferrer(code: string(core, "code"))
         case "agentSetAbstraction":
@@ -230,6 +236,29 @@ final class VectorTests: XCTestCase {
         let vectors = try array(file, "vectors")
         for vector in vectors { try checkL1(vector, key: key) }
         XCTAssertEqual(vectors.count, 42)
+    }
+
+    /// `modify` with `alwaysPlace`, from both references: built with the flag, `a: true` last,
+    /// signed to the reference. Off (the default), the same text as a call without it.
+    func testAlwaysPlaceVectors() throws {
+        let python = try vectorFile("trading-vectors.json")
+        var key = try agentKey(python)
+        defer { key.resetBytes(in: 0 ..< key.count) }
+        // Python's HTTP-client requests have no core input and are not binding actions.
+        let vectors = try array(python, "alwaysPlace").filter { $0["coreInput"] != nil }
+            + array(vectorFile("modify-always-place.json"), "vectors")
+        for vector in vectors {
+            try checkL1(vector, key: key)
+            let core = try object(vector, "coreInput")
+            let oid = try uint64(core, "oid")
+            let order = try orderInput(object(core, "order"))
+            let built = try buildModifyAction(oid: oid, order: order, alwaysPlace: true)
+            XCTAssertTrue(built.hasSuffix(#","a":true}"#), try string(vector, "name"))
+            let plain = try buildModifyAction(oid: oid, order: order, alwaysPlace: false)
+            XCTAssertEqual(try buildModifyAction(oid: oid, order: order), plain)
+            XCTAssertEqual(String(built.dropLast(#","a":true}"#.count)) + "}", plain)
+        }
+        XCTAssertEqual(vectors.count, 8)
     }
 
     func testHip4UserSignedVectors() throws {
