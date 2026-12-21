@@ -412,6 +412,33 @@ impl BatchOrder {
     }
 }
 
+/// Options for [`ExchangeClient::modify_order_with`] and [`ExchangeClient::modify_orders_with`].
+///
+/// The default is what [`ExchangeClient::modify_order`] and [`ExchangeClient::modify_orders`]
+/// send: every flag off, and the request signs exactly as it did before the flags existed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ModifyOptions {
+    /// Hyperliquid's `always_place`, the wire key `a: true` written last in the action; off
+    /// by default, and then left out of the action.
+    ///
+    /// Without it Hyperliquid turns a good-til-cancelled replacement into post only, so an
+    /// edit that crosses the book is refused, and the original order is cancelled all the
+    /// same. With it the replacement is placed as given: an edit onto the market price
+    /// fills, and the new order is placed even if cancelling the original failed (if the
+    /// original filled just before, the replacement is still placed).
+    pub always_place: bool,
+}
+
+impl ModifyOptions {
+    /// Sets [`Self::always_place`].
+    #[must_use]
+    pub fn with_always_place(mut self, always_place: bool) -> Self {
+        self.always_place = always_place;
+        self
+    }
+}
+
 impl ExchangeClient {
     /// Sign and place one limit order. Reconcile unconfirmed writes using the original ID.
     /// # Errors
@@ -721,6 +748,7 @@ impl ExchangeClient {
     /// A receipt contains the exchange-reported ID, which can differ from the original.
     /// An acknowledgement without a receipt returns `Ok(None)`; query the replacement
     /// client ID and check the original order before deciding on any further action.
+    /// Sends the default [`ModifyOptions`]; see [`Self::modify_order_with`].
     /// # Errors
     /// Returns signer, rejection and unconfirmed submission errors. Never retries.
     pub fn modify_order(
@@ -731,12 +759,39 @@ impl ExchangeClient {
         signer: Address,
         sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
     ) -> Result<Option<OrderReceipt>, ExchangeError> {
+        self.modify_order_with(
+            oid,
+            replacement,
+            ModifyOptions::default(),
+            context,
+            signer,
+            sign,
+        )
+    }
+
+    /// [`Self::modify_order`] with [`ModifyOptions`], such as
+    /// [`ModifyOptions::always_place`].
+    /// # Errors
+    /// Returns signer, rejection and unconfirmed submission errors. Never retries.
+    pub fn modify_order_with(
+        &self,
+        oid: u64,
+        replacement: &LimitOrder,
+        options: ModifyOptions,
+        context: Context,
+        signer: Address,
+        sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
+    ) -> Result<Option<OrderReceipt>, ExchangeError> {
         if replacement.builder.is_some() {
             return Err(ExchangeError::InvalidOrder(
                 "builder fees apply only to placement",
             ));
         }
-        let action = json!({"type":"modify","oid":oid,"order":replacement.wire()});
+        // Key order is wire order (`serde_json/preserve_order`): `a` goes last.
+        let mut action = json!({"type":"modify","oid":oid,"order":replacement.wire()});
+        if options.always_place {
+            action["a"] = json!(true);
+        }
         self.send_then("modify", &action, context, signer, sign, |reply| {
             let Some(reply) = crate::exchange::checked_reply(reply)? else {
                 return Ok(None);
@@ -758,13 +813,30 @@ impl ExchangeClient {
     /// original exchange order ID and the complete replacement with its fresh client ID.
     /// Returned entry results follow input order. A bare acknowledgement returns
     /// `Ok(None)`: look up each replacement client ID and inspect the originals.
-    /// Empty input performs no write.
+    /// Empty input performs no write. Sends the default [`ModifyOptions`]; see
+    /// [`Self::modify_orders_with`].
     /// # Errors
     /// Rejects duplicate originals or replacement client IDs before signing.
     /// Request-level failures and mismatched status counts are outer errors.
     pub fn modify_orders(
         &self,
         amendments: &[(u64, LimitOrder)],
+        context: Context,
+        signer: Address,
+        sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
+    ) -> Result<Option<BatchResults<OrderReceipt>>, ExchangeError> {
+        self.modify_orders_with(amendments, ModifyOptions::default(), context, signer, sign)
+    }
+
+    /// [`Self::modify_orders`] with [`ModifyOptions`], applied to the whole batch: with
+    /// [`ModifyOptions::always_place`] the action carries one `a: true`, after `modifies`.
+    /// # Errors
+    /// Rejects duplicate originals or replacement client IDs before signing.
+    /// Request-level failures and mismatched status counts are outer errors.
+    pub fn modify_orders_with(
+        &self,
+        amendments: &[(u64, LimitOrder)],
+        options: ModifyOptions,
         context: Context,
         signer: Address,
         sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
@@ -793,7 +865,10 @@ impl ExchangeClient {
             }
             modifies.push(json!({"oid":oid,"order":order.wire()}));
         }
-        let action = json!({"type":"batchModify","modifies":modifies});
+        let mut action = json!({"type":"batchModify","modifies":modifies});
+        if options.always_place {
+            action["a"] = json!(true);
+        }
         self.send_then("batchModify", &action, context, signer, sign, |reply| {
             let Some(reply) = reply else {
                 return Ok(None);
