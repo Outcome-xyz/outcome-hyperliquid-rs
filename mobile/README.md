@@ -28,7 +28,14 @@ Pass wire JSON from an action builder, a fresh nonce, the network and an approve
 
 `sendUsdcToEvmTypedData` builds a USDC withdrawal from the account's spot balance to an EVM chain through Circle CCTP, as the Outcome web app sends it. Pass the amount text, the recipient address, the destination's CCTP domain (3 for Arbitrum, 0 for Ethereum; not the EVM chain ID), a HyperEVM gas limit (the web uses 350000), a fresh nonce and the network. The amount and recipient are signed exactly as written.
 
-To edit a resting order, `buildModifyAction(oid:order:alwaysPlace:)` in Swift or `buildModifyAction(oid, order, alwaysPlace)` in Kotlin. `alwaysPlace` defaults to `false`, so calls without it are unchanged and sign the same action. Adding the argument changed the function's binding checksum, so take the generated Swift and Kotlin sources from the same release as the XCFramework or AAR; Kotlin code compiled against an earlier AAR must be recompiled. Set it to `true` to send Hyperliquid's `always_place` flag: an edit onto the market price then fills instead of being refused as post only (which still cancels the original). The replacement is placed even if the cancel failed: if the original filled just before, the replacement is still placed.
+To edit a resting order, `buildModifyAction(oid:order:alwaysPlace:)` in Swift or `buildModifyAction(oid, order, alwaysPlace)` in Kotlin. `alwaysPlace` defaults to `false`, so calls without it are unchanged and sign the same action. Adding the argument changed the function's binding checksum, so take the generated Swift and Kotlin sources from the same release as the XCFramework or AAR; Kotlin code compiled against an earlier AAR must be recompiled. Set it to `true` to send Hyperliquid's `always_place` flag: an edit onto the market price then fills instead of being refused as post only (which still cancels the original).
+
+What to expect after posting a modify:
+
+- A successful modify, one that fills included, replies only `{"status":"ok","response":{"type":"default"}}`: no new order id, no fill. Every modify gives the order a new exchange id.
+- Always set a fresh `cloid` on the replacement, never the original's, and look it up by that cloid (`orderStatus`) for its new id and state (resting or filled). Use that id for the next edit or cancel.
+- A refused modify can still have cancelled the original. Check before telling the user the edit failed.
+- With `alwaysPlace` on, the replacement is placed even if the cancel fails: editing an order that is no longer open (filled, cancelled, or already replaced by an earlier edit) places a new order. A second edit before the new id is fetched, a double tap, or a resend after an error, timeout or bare acknowledgement can leave two live orders. Send one edit per order at a time, and after anything but a confirmed result check the replacement's cloid, open orders and fills before sending again.
 
 Action builders enforce the same 256 KiB encoded JSON limit as the agent signer. An oversized batch returns an input-size error during construction.
 

@@ -946,7 +946,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() and 0xFFFF) != 17498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() and 0xFFFF) != 39231) {
+    if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() and 0xFFFF) != 18913) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() and 0xFFFF) != 9141) {
@@ -2208,15 +2208,23 @@ public object FfiConverterSequenceTypeSubBuilderInput: FfiConverterRustBuffer<Li
         /**
          * Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
          *
-         * `always_place` (`alwaysPlace` in Swift and Kotlin; default `false`, so existing calls need
-         * no source change) sets Hyperliquid's `always_place` flag, `a: true` as the last key; off,
-         * the key is left out and the action is the same as before the flag existed. Adding the
-         * argument changed this function's binding checksum: ship the library with the Swift and
-         * Kotlin sources generated from it. Without it Hyperliquid turns a `Gtc`
-         * replacement into post only, so an edit that crosses the book is refused and the original
-         * order is cancelled all the same. With it the replacement is placed as given: an edit onto
-         * the market price fills, and the new order is placed even if cancelling the original
-         * failed (if the original filled just before, the replacement is still placed).
+         * `alwaysPlace` (default `false`; off, the action is the same as before the flag existed)
+         * sets Hyperliquid's `always_place` flag, `a: true` as the last key. Without it Hyperliquid
+         * turns a `Gtc` replacement into post only, so an edit that crosses the book is refused and
+         * the original order is cancelled all the same. With it the replacement is placed as given:
+         * an edit onto the market price fills.
+         *
+         * Hyperliquid replies to a successful modify, one that fills included, with only
+         * `{"status":"ok","response":{"type":"default"}}`: no new order id and no fill. Every modify
+         * gives the order a new exchange id. Set a fresh `cloid` on the replacement and look it up by
+         * that cloid (`orderStatus`) for its id and state. A refused modify can still have cancelled
+         * the original.
+         *
+         * With `alwaysPlace` on, modifying an order that is no longer open (filled, cancelled, or
+         * already replaced by an earlier edit) still places a new order. A second edit before the
+         * new id is fetched, a double tap, or a resend after an error or timeout can leave two live
+         * orders: send one edit per order at a time, and after anything but a confirmed result check
+         * the replacement's cloid, open orders and fills before sending again.
          *
          * # Errors
          *

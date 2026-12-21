@@ -108,6 +108,12 @@ impl ModifyAction {
     /// cancelled all the same. With it the replacement is placed as given: an edit onto
     /// the market price fills, and the new order is placed even if cancelling the original
     /// failed (if the original filled just before, the replacement is still placed).
+    ///
+    /// So with it on, modifying an order that is no longer open (filled, cancelled, or
+    /// already replaced: every modify gives a new exchange ID) places a second live order,
+    /// and so does a resend after an error or a bare acknowledgement. Give the replacement a
+    /// fresh client ID, send one modify per order at a time, and look the replacement up by
+    /// that client ID before sending again.
     #[must_use]
     pub fn always_place(mut self) -> Self {
         self.a = Some(AlwaysPlace);
