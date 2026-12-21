@@ -839,7 +839,8 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
         })
     };
 
-    // With the flag; a bare acknowledgement is still `Ok(None)`.
+    // With the flag. Hyperliquid answers a successful modify, one that fills included, with
+    // a bare acknowledgement only, so the normal result is `Ok(None)`.
     assert!(modify(on, agent_digest_of(&always)).unwrap().is_none());
     // Without it, the reference request and signature.
     let plain_digest = outcome_hip::signing::agent_digest(
@@ -847,7 +848,8 @@ fn modify_with_always_place_sends_a_last_and_signs_it() {
         plain["connectionId"].as_str().unwrap().parse().unwrap(),
     );
     modify(ModifyOptions::default(), plain_digest).unwrap();
-    // A crossing edit fills.
+    // Not what Hyperliquid sends for a modify today: a reply that does carry a receipt is
+    // still parsed.
     let filled = modify(on, agent_digest_of(&always)).unwrap();
     assert!(matches!(filled, Some(OrderReceipt::Filled { oid: actual, .. }) if actual == oid + 1));
 

@@ -771,6 +771,9 @@ impl ExchangeClient {
 
     /// [`Self::modify_order`] with [`ModifyOptions`], such as
     /// [`ModifyOptions::always_place`].
+    /// Hyperliquid answers a successful modify, one that fills included, with a bare
+    /// acknowledgement, so this normally returns `Ok(None)`: look the replacement up by its
+    /// client ID to learn whether it rests or filled.
     /// # Errors
     /// Returns signer, rejection and unconfirmed submission errors. Never retries.
     pub fn modify_order_with(
