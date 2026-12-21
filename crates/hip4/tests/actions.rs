@@ -524,11 +524,6 @@ fn from_json_round_trips_every_action() {
             .unwrap(),
         ),
         AgentAction::Modify(ModifyAction::new(BIG_OID, ioc_buy()).unwrap()),
-        AgentAction::Modify(
-            ModifyAction::new(BIG_OID, ioc_buy())
-                .unwrap()
-                .always_place(),
-        ),
         // Codes the wire writes with an escape, or with text outside ASCII.
         AgentAction::SetReferrer(SetReferrer::new("OUTCOME").unwrap()),
         AgentAction::SetReferrer(SetReferrer::new("a\"b\\c\nd\u{1}é").unwrap()),
@@ -572,7 +567,6 @@ fn from_json_round_trips_every_action() {
         NO_BUILDER_JSON,
         CANCEL_JSON,
         MODIFY_JSON,
-        MODIFY_ALWAYS_PLACE_JSON,
         REFERRER_JSON,
         ABSTRACTION_JSON,
     ] {
@@ -596,6 +590,24 @@ fn from_json_round_trips_every_action() {
         AgentAction::from_json(pretty).unwrap().to_json().unwrap(),
         CANCEL_JSON
     );
+}
+
+#[test]
+fn from_json_round_trips_modify_always_place() {
+    let action = AgentAction::Modify(
+        ModifyAction::new(BIG_OID, ioc_buy())
+            .unwrap()
+            .always_place(),
+    );
+    assert_eq!(action.to_json().unwrap(), MODIFY_ALWAYS_PLACE_JSON);
+    let read = AgentAction::from_json(MODIFY_ALWAYS_PLACE_JSON).unwrap();
+    assert_eq!(read, action);
+    assert!(matches!(&read, AgentAction::Modify(m) if m.is_always_place()));
+    assert_eq!(encode(&read).unwrap(), encode(&action).unwrap());
+    // Without the flag the action reads back without it.
+    let plain = AgentAction::from_json(MODIFY_JSON).unwrap();
+    assert!(matches!(&plain, AgentAction::Modify(m) if !m.is_always_place()));
+    assert_ne!(encode(&plain).unwrap(), encode(&action).unwrap());
 }
 
 #[test]
