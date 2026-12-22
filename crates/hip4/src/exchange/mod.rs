@@ -60,10 +60,12 @@ pub enum ExchangeError {
     /// The caller's signer declined or failed.
     #[error("signer: {0}")]
     Signer(#[source] SignerError),
-    /// Hyperliquid explicitly rejected the request.
+    /// Hyperliquid explicitly rejected the request. For a modify this does not mean nothing
+    /// changed: the original order can already be cancelled.
     #[error("exchange rejected the action: {0}")]
     Rejected(String),
-    /// Transmission or response failed; reconcile state before sending another action.
+    /// Transmission or response failed; reconcile state before sending another action. A
+    /// resent modify with `always_place` can place a second order.
     #[error("submission with nonce {nonce} is unconfirmed: {reason}")]
     Unconfirmed {
         /// Submitted nonce.

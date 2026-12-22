@@ -92,7 +92,7 @@ The network is part of the signature. If `Chain` doesn't match the endpoint, the
 | Native market order | `place_market`, `place_market_decimal` (`FrontendMarket`, wire price 0.99999 / 0.00001) |
 | Decimal sizes with a minimum-notional check | `OrderSizing::limit`, then `place_checked_limits` (rounds price half-up to five places; $1 floor by default) |
 | Several orders in one request | `place_limits`, or `place_orders` for mixed limit and market orders |
-| Amend | `modify_order`, `modify_orders` (by exchange order ID, with a fresh client ID for each replacement) |
+| Amend | `modify_order`, `modify_orders` (by exchange order ID, with a fresh client ID for each replacement); `modify_order_with`, `modify_orders_with` take `ModifyOptions` |
 | Cancel | `cancel_order` (by client ID), `cancel_orders` (by exchange ID) |
 | Cancel everything at a deadline | `schedule_cancel(Some(ms))`, refreshed with each new nonce; `None` disarms it. Needs at least five seconds of lead time. |
 | Builder fees | `approve_builder_fee` (owner wallet; zero revokes), `BuilderFee::with_splits`, `with_builder_fee`. Rates are tenths of a basis point. |
@@ -101,6 +101,8 @@ The network is part of the signature. If `Chain` doesn't match the endpoint, the
 | Check an order | `InfoClient::order_status(account, cloid)` |
 
 Batch calls sign one request and return a result per input, in input order. Some entries can succeed while others fail.
+
+An amendment is Hyperliquid's `modify`, a cancel and a new order in one request. By default Hyperliquid turns a good-til-cancelled replacement into post only, so an edit onto the market price is refused; on mainnet, a GTC edit without the flag onto the best ask was refused as post only and the original order was cancelled. `ModifyOptions::default().with_always_place(true)` sends Hyperliquid's `always_place` flag (`a: true`), and the replacement is placed as given: a crossing edit fills. Hyperliquid answers a successful modify, one that fills included, with a bare acknowledgement (`Ok(None)`), so look the replacement up by its client ID to learn whether it rests or filled. Every modify gives the order a new exchange ID; use the one from that lookup for the next edit or cancel. A rejected modify can still have cancelled the original, so check before treating the edit as failed. With the flag on, the replacement is placed even if the cancel failed: modifying an order that is no longer open (filled, cancelled, or already replaced by an earlier modify) still places a new order, which can leave two live orders, and so can a second edit sent before the new ID is fetched, a double tap, or a resend after an error, `Unconfirmed` or `Ok(None)`. Send one modify per order at a time, give every replacement a fresh client ID (never the original's), and after anything but a confirmed result look up the replacement, open orders and fills before sending again. The flag is off by default, and then the request is signed exactly as before. The low-level `actions::ModifyAction::always_place` does the same for actions built offline.
 
 ### Builder code
 
@@ -118,7 +120,7 @@ Use `client.with_builder_fee(Some(BuilderFee::new(address, rate)))` to set a cus
 | --- | --- |
 | `Setup`, `InvalidOrder`, `InvalidBuilder`, `InvalidAction`, `Signing`, `Signer` | Nothing was sent |
 | `NotSent { nonce, .. }` | Request construction failed or the connection could not be opened. No signed request was written. |
-| `Rejected` | The exchange refused the request |
+| `Rejected` | The exchange refused the request. For a modify, the original order can still have been cancelled (observed on mainnet for a crossing edit refused as post only): look it up before acting |
 | `Unconfirmed { nonce, .. }` | The request may have landed. Check by client order ID, open orders or metadata before sending another. |
 
 The client never retries a signed request and never follows redirects. A gateway error such as HTTP 502 or 429 leaves the submission unconfirmed even if its body reports a rejection.

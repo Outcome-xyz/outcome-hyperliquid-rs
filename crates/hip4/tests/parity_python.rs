@@ -20,6 +20,7 @@ use serde_json::Value;
 /// What the generator printed to stderr. A file that silently lost vectors fails here.
 const L1_COUNT: usize = 36;
 const USER_SIGNED_COUNT: usize = 12;
+const ALWAYS_PLACE_COUNT: usize = 6;
 
 fn vectors() -> Value {
     serde_json::from_str(include_str!("parity/trading-vectors.json")).unwrap()
@@ -48,6 +49,52 @@ fn l1_vectors_match() {
             agent_digest(chain, hash),
             b256(vector, "agentDigest"),
             "{name}: agent digest"
+        );
+    }
+}
+
+/// `modify` with `always_place`: core-built ones as in [`l1_vectors_match`]; the HTTP client's
+/// requests (`httpRequest`) by hashing the reference JSON as the client sends it, a
+/// `serde_json::Value` in key order. The client's own body is checked against these in
+/// `tests/exchange.rs`.
+#[test]
+fn always_place_vectors_match() {
+    let v = vectors();
+    let vectors = v["alwaysPlace"].as_array().unwrap();
+    assert_eq!(vectors.len(), ALWAYS_PLACE_COUNT);
+    for vector in vectors {
+        let name = label(vector);
+        let chain = chain(vector);
+        let nonce = u64_of(vector, "nonce");
+        let reference = serde_json::to_string(&vector["action"]).unwrap();
+        assert!(reference.ends_with(r#","a":true}"#), "{name}: `a` is last");
+
+        let hash = if vector.get("coreInput").is_some() {
+            let built = build_l1(&vector["coreInput"]);
+            assert_eq!(built.to_json().unwrap(), reference, "{name}: built JSON");
+            let parsed = AgentAction::from_json(&reference)
+                .unwrap_or_else(|e| panic!("{name}: from_json: {e}"));
+            assert_eq!(parsed, built, "{name}: parsed equals built");
+            assert!(
+                matches!(&parsed, AgentAction::Modify(m) if m.is_always_place()),
+                "{name}"
+            );
+            connection_id(&parsed, Context::new(nonce)).unwrap()
+        } else {
+            assert!(vector["httpRequest"].is_string(), "{name}: httpRequest");
+            connection_id(&vector["action"], Context::new(nonce)).unwrap()
+        };
+        assert_eq!(hash, b256(vector, "actionHash"), "{name}: action hash");
+        assert_eq!(
+            agent_digest(chain, hash),
+            b256(vector, "agentDigest"),
+            "{name}: agent digest"
+        );
+    }
+    for kind in ["modify", "batchModify"] {
+        assert!(
+            vectors.iter().any(|x| x["action"]["type"] == kind),
+            "{kind} with always_place"
         );
     }
 }

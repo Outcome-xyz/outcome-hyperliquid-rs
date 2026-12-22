@@ -270,7 +270,7 @@ RustBuffer uniffi_outcome_hip4_uniffi_fn_func_build_cancel_action(RustBuffer can
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_BUILD_MODIFY_ACTION
 #define UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_BUILD_MODIFY_ACTION
-RustBuffer uniffi_outcome_hip4_uniffi_fn_func_build_modify_action(uint64_t oid, RustBuffer order, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_outcome_hip4_uniffi_fn_func_build_modify_action(uint64_t oid, RustBuffer order, int8_t always_place, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_OUTCOME_HIP4_UNIFFI_FN_FUNC_BUILD_ORDER_ACTION

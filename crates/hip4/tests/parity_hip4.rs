@@ -15,6 +15,7 @@ const USER_SIGNED_COUNT: usize = 12;
 const PRICE_COUNT: usize = 53;
 const STRIP_COUNT: usize = 13;
 const SEND_TO_EVM_COUNT: usize = 11;
+const ALWAYS_PLACE_COUNT: usize = 4;
 
 fn l1_file() -> Value {
     serde_json::from_str(include_str!("parity/hip4/vectors/l1-actions.json")).unwrap()
@@ -30,6 +31,10 @@ fn price_file() -> Value {
 
 fn send_to_evm_file() -> Value {
     serde_json::from_str(include_str!("parity/hip4/vectors/send-to-evm.json")).unwrap()
+}
+
+fn always_place_file() -> Value {
+    serde_json::from_str(include_str!("parity/hip4/vectors/modify-always-place.json")).unwrap()
 }
 
 fn python_file() -> Value {
@@ -78,6 +83,54 @@ fn hip4_l1_vectors_match() {
             b256(vector, "agentDigest"),
             "{name}: agent digest"
         );
+    }
+}
+
+/// `trading.modifyOrder` with `alwaysPlace` from hip4 1.7.0: the core writes
+/// the JSON hip4 posted, `a` last, byte for byte, and hashes it to hip4's hash; and hip4 and
+/// the Python SDK agree on every hash, digest and signature for the same modify and nonce.
+#[test]
+fn hip4_always_place_vectors_match() {
+    let file = always_place_file();
+    let python = python_file();
+    assert_eq!(file["keys"], python["keys"]);
+    assert_eq!(file["viem"], "2.48.1");
+    assert_eq!(file["sdk"], "1.7.0");
+    let vectors = array(&file, "vectors");
+    assert_eq!(vectors.len(), ALWAYS_PLACE_COUNT);
+    for vector in vectors {
+        let name = label(vector);
+        let chain = chain(vector);
+        assert_eq!(vector["signedBy"], "agent", "{name}");
+        assert!(vector["vaultAddress"].is_null(), "{name}: no vault");
+        assert_eq!(vector["input"]["params"]["alwaysPlace"], true, "{name}");
+        let posted = str_of(vector, "actionJson");
+        assert!(posted.ends_with(r#","a":true}"#), "{name}: `a` is last");
+
+        let built = build_l1(&vector["coreInput"]);
+        assert_eq!(built.to_json().unwrap(), posted, "{name}: built JSON");
+        let parsed =
+            AgentAction::from_json(posted).unwrap_or_else(|e| panic!("{name}: from_json: {e}"));
+        assert_eq!(parsed, built, "{name}: parsed equals built");
+
+        let hash = connection_id(&parsed, Context::new(u64_of(vector, "nonce"))).unwrap();
+        assert_eq!(hash, b256(vector, "actionHash"), "{name}: action hash");
+        assert_eq!(
+            agent_digest(chain, hash),
+            b256(vector, "agentDigest"),
+            "{name}: agent digest"
+        );
+
+        let reference = array(&python, "alwaysPlace")
+            .iter()
+            .find(|p| p["name"] == vector["name"] && p["isMainnet"] == vector["isMainnet"])
+            .unwrap_or_else(|| panic!("{name}: no Python vector"));
+        for key in ["action", "nonce", "actionHash", "agentDigest", "signature"] {
+            assert_eq!(
+                vector[key], reference[key],
+                "{name}: {key} differs from Python"
+            );
+        }
     }
 }
 

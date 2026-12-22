@@ -345,13 +345,22 @@ struct RawModifyAction {
     _kind: ModifyTag,
     oid: u64,
     order: RawOrder,
+    #[serde(default, deserialize_with = "present")]
+    a: Option<bool>,
 }
 
 impl TryFrom<RawModifyAction> for ModifyAction {
     type Error = Error;
 
     fn try_from(raw: RawModifyAction) -> Result<Self, Error> {
-        Self::new(raw.oid, raw.order.try_into()?)
+        let action = Self::new(raw.oid, raw.order.try_into()?)?;
+        match raw.a {
+            None => Ok(action),
+            Some(true) => Ok(action.always_place()),
+            Some(false) => Err(Error::Json(
+                "not in wire form: `a` is left out when false, never sent as false".to_owned(),
+            )),
+        }
     }
 }
 

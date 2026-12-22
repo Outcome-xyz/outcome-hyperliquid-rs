@@ -776,6 +776,139 @@ fn batch_modify_matches_reference_and_reconciles_replacement_id() {
     assert_eq!(requests[1]["oid"], format!("{:#x}", cid(5)));
 }
 
+/// The Python SDK's vector for the HTTP client's `kind` request with `always_place`.
+fn always_place_reference(kind: &str) -> Value {
+    let vectors: Value = serde_json::from_str(include_str!("parity/trading-vectors.json")).unwrap();
+    vectors["alwaysPlace"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["httpRequest"] == kind)
+        .unwrap_or_else(|| panic!("no {kind} always_place vector"))
+        .clone()
+}
+
+fn agent_digest_of(vector: &Value) -> B256 {
+    vector["agentDigest"].as_str().unwrap().parse().unwrap()
+}
+
+/// The request's action as sent, keys in the order they were posted.
+fn posted_action(request: &Value) -> String {
+    serde_json::to_string(&request["action"]).unwrap()
+}
+
+#[test]
+fn modify_with_always_place_sends_a_last_and_signs_it() {
+    use outcome_hip4::{
+        read::Side,
+        trading::{Direction, LimitOrder, ModifyOptions, OrderId, OrderReceipt, TimeInForce},
+    };
+    let fixture: Value = serde_json::from_str(include_str!("parity/orders.json")).unwrap();
+    let plain = &fixture["modify"];
+    // The same request with `a: true`, hashed and signed by the Python SDK.
+    let always = always_place_reference("modify");
+    let nonce = fixture["nonce"].as_u64().unwrap();
+    assert_eq!(always["nonce"], nonce);
+    let oid = plain["action"]["oid"].as_u64().unwrap();
+    let id = fixture["clientId"].as_str().unwrap().parse().unwrap();
+    let order = LimitOrder::new(
+        OrderId::new(27_590, Side::First, id).unwrap(),
+        Direction::Buy,
+        "0.49",
+        21.try_into().unwrap(),
+    )
+    .unwrap()
+    .with_time_in_force(TimeInForce::PostOnly);
+    let ack = json!({"status":"ok","response":{"type":"default"}});
+    let (url, task) = server(vec![
+        ack.clone(),
+        ack,
+        json!({"status":"ok","response":{"type":"order","data":{"statuses":[{"filled":{"oid":oid+1,"totalSz":"21","avgPx":"0.49"}}]}}}),
+    ]);
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, &url).unwrap();
+    let key = SigningKey::from_slice(&[1; 32]).unwrap();
+    let signer =
+        Address::from_raw_public_key(&key.verifying_key().to_sec1_point(false).as_bytes()[1..]);
+    let on = ModifyOptions::default().with_always_place(true);
+    assert!(on.always_place);
+    assert!(!ModifyOptions::default().always_place);
+    let modify = |options, expected: B256| {
+        client.modify_order_with(oid, &order, options, Context::new(nonce), signer, |d| {
+            assert_eq!(d, expected);
+            Ok(sign(&key, d))
+        })
+    };
+
+    // With the flag. Hyperliquid answers a successful modify, one that fills included, with
+    // a bare acknowledgement only, so the normal result is `Ok(None)`.
+    assert!(modify(on, agent_digest_of(&always)).unwrap().is_none());
+    // Without it, the reference request and signature.
+    let plain_digest = outcome_hip::signing::agent_digest(
+        Chain::Testnet,
+        plain["connectionId"].as_str().unwrap().parse().unwrap(),
+    );
+    modify(ModifyOptions::default(), plain_digest).unwrap();
+    // Not what Hyperliquid sends for a modify today: a reply that does carry a receipt is
+    // still parsed.
+    let filled = modify(on, agent_digest_of(&always)).unwrap();
+    assert!(matches!(filled, Some(OrderReceipt::Filled { oid: actual, .. }) if actual == oid + 1));
+
+    let requests = task.join().unwrap();
+    // Key order is wire order: `a` comes last, after `order`.
+    let sent = posted_action(&requests[0]);
+    assert_eq!(sent, serde_json::to_string(&always["action"]).unwrap());
+    assert!(sent.ends_with(r#"},"a":true}"#), "{sent}");
+    assert_eq!(
+        posted_action(&requests[1]),
+        serde_json::to_string(&plain["action"]).unwrap(),
+        "no flag: byte-identical to the reference"
+    );
+}
+
+#[test]
+fn batch_modify_with_always_place_sends_a_last_and_signs_it() {
+    use outcome_hip4::trading::ModifyOptions;
+    let fixture: Value = serde_json::from_str(include_str!("parity/orders.json")).unwrap();
+    let plain = &fixture["batchModify"];
+    let always = always_place_reference("batchModify");
+    assert_eq!(always["nonce"], 1);
+    let amendments = [
+        (66_405_125_062, replacement_order(4, "0.49", 21)),
+        (66_405_125_063, replacement_order(5, "0.47", 22)),
+    ];
+    let ack = json!({"status":"ok","response":{"type":"default"}});
+    let (url, task) = server(vec![ack.clone(), ack]);
+    let client = ExchangeClient::with_endpoint(Chain::Testnet, &url).unwrap();
+    let key = SigningKey::from_slice(&[1; 32]).unwrap();
+    let signer =
+        Address::from_raw_public_key(&key.verifying_key().to_sec1_point(false).as_bytes()[1..]);
+    let modify = |options, expected: B256| {
+        client.modify_orders_with(&amendments, options, Context::new(1), signer, |d| {
+            assert_eq!(d, expected);
+            Ok(sign(&key, d))
+        })
+    };
+
+    let on = ModifyOptions::default().with_always_place(true);
+    assert!(modify(on, agent_digest_of(&always)).unwrap().is_none());
+    let plain_digest = outcome_hip::signing::agent_digest(
+        Chain::Testnet,
+        plain["connectionId"].as_str().unwrap().parse().unwrap(),
+    );
+    modify(ModifyOptions::default(), plain_digest).unwrap();
+
+    let requests = task.join().unwrap();
+    // One `a: true` for the whole batch, after `modifies`.
+    let sent = posted_action(&requests[0]);
+    assert_eq!(sent, serde_json::to_string(&always["action"]).unwrap());
+    assert!(sent.ends_with(r#"}],"a":true}"#), "{sent}");
+    assert_eq!(
+        posted_action(&requests[1]),
+        serde_json::to_string(&plain["action"]).unwrap(),
+        "no flag: byte-identical to the reference"
+    );
+}
+
 #[test]
 fn batch_modify_validates_before_signing() {
     use outcome_hip4::trading::LimitOrder;

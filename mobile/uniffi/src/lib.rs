@@ -454,14 +454,42 @@ pub fn build_cancel_action(cancels: &[CancelInput]) -> Result<String, CoreError>
 
 /// Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
 ///
+/// `alwaysPlace` (default `false`; off, the action is the same as before the flag existed)
+/// sets Hyperliquid's `always_place` flag, `a: true` as the last key. Without it Hyperliquid
+/// turns a `Gtc` replacement into post only, so an edit that crosses the book is refused; on
+/// mainnet, such an edit onto the best ask was refused as post only and the original order
+/// was cancelled. With it the replacement is placed as given:
+/// an edit onto the market price fills.
+///
+/// Hyperliquid replies to a successful modify, one that fills included, with only
+/// `{"status":"ok","response":{"type":"default"}}`: no new order id and no fill. Every modify
+/// gives the order a new exchange id. Set a fresh `cloid` on the replacement and look it up by
+/// that cloid with Hyperliquid's `orderStatus` info request for its id and state. A refused
+/// modify can still have cancelled the original.
+///
+/// With `alwaysPlace` on, modifying an order that is no longer open (filled, cancelled, or
+/// already replaced by an earlier edit) still places a new order. A second edit before the
+/// new id is fetched, a double tap, or a resend after an error or timeout can leave two live
+/// orders: send one edit per order at a time, and after anything but a confirmed result check
+/// the replacement's cloid, open orders and fills before sending again.
+///
 /// # Errors
 ///
 /// [`CoreError::InputTooLarge`] if the text is longer than 256 KiB in all; [`CoreError::InvalidInput`]
 /// if the order is refused, as for `build_order_action`.
-#[uniffi::export]
-pub fn build_modify_action(oid: u64, order: &OrderInput) -> Result<String, CoreError> {
+#[uniffi::export(default(always_place = false))]
+pub fn build_modify_action(
+    oid: u64,
+    order: &OrderInput,
+    always_place: bool,
+) -> Result<String, CoreError> {
     cap(order_texts(order))?;
-    to_json(&ModifyAction::new(oid, self::order(order)?)?)
+    let action = ModifyAction::new(oid, self::order(order)?)?;
+    to_json(&if always_place {
+        action.always_place()
+    } else {
+        action
+    })
 }
 
 /// Builds a `setReferrer` action and returns its wire JSON.

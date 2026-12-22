@@ -12,6 +12,10 @@ build from it, and what signing that action must give:
 - `l1`: agent-signed actions (order, cancel, modify, setReferrer,
   agentSetAbstraction), each with its action hash, the phantom-`Agent` digest
   and the signature by the agent key.
+- `alwaysPlace`: `modify` with Hyperliquid's `always_place` flag (`a: true`, last),
+  as above, plus the HTTP client's `modify` and `batchModify` requests with the
+  flag (`httpRequest` names the request in `orders.json` instead of a core input).
+  They have their own nonces, so adding them left every other vector unchanged.
 - `userSigned`: the two wallet-signed approvals (approveAgent,
   approveBuilderFee), each with its EIP-712 digest and the signature by the
   user key.
@@ -181,6 +185,21 @@ def modify_action(oid, single):
     }
 
 
+def always_place(case):
+    """Hyperliquid's `always_place` on a modify: `a: true`, written last. Assembled here,
+    like `modify` itself: SDK 0.24.1 never writes `a`, but it hashes and signs it."""
+    core, action = case
+    core = {**core, "alwaysPlace": True}
+    return core, {**action, "a": True}
+
+
+def http_fixture(kind):
+    """The HTTP client's recorded `modify` or `batchModify` request (`orders.json`), with
+    `a: true` added last, at that fixture's nonce."""
+    fixture = json.loads((Path(__file__).parent / "orders.json").read_text())
+    return fixture[kind]["action"] | {"a": True}, fixture["nonce"]
+
+
 def set_referrer(code):
     # As `Exchange.set_referrer` builds it.
     return {"kind": "setReferrer", "code": code}, {"type": "setReferrer", "code": code}
@@ -228,14 +247,26 @@ L1_CASES = [
 ]
 
 
-def l1_vector(index, name, is_mainnet, core, action):
-    nonce = BASE_NONCE + index
+# Modify with `always_place`. Their own nonce range, so the vectors above keep theirs.
+ALWAYS_PLACE_NONCE = BASE_NONCE + 1_000
+ALWAYS_PLACE_CASES = [
+    ("modify always_place",
+     always_place(modify_action(SMALL_OID, order(YES, True, "0.210000", "150", "Gtc")))),
+    ("modify always_place, order id above 2^32",
+     always_place(modify_action(BIG_OID, order(NO, False, "0.45", "8", "Alo")))),
+]
+# The HTTP client's requests with `always_place`, testnet as their fixture is.
+ALWAYS_PLACE_REQUESTS = ["modify", "batchModify"]
+
+
+def l1_vector(index, name, is_mainnet, core, action, nonce=None):
+    if nonce is None:
+        nonce = BASE_NONCE + index
     hashed = action_hash(action, None, nonce, None)
     signature = sign_l1_action(AGENT, action, None, nonce, None, is_mainnet)
-    return {
-        "name": name,
-        "isMainnet": is_mainnet,
-        "coreInput": core,
+    vector = {"name": name, "isMainnet": is_mainnet}
+    vector.update({"coreInput": core} if isinstance(core, dict) else {"httpRequest": core})
+    return vector | {
         "action": action,
         "nonce": nonce,
         "actionHash": "0x" + hashed.hex(),
@@ -326,6 +357,17 @@ def main():
         for build, nonce, extra in HIP4_APPROVAL_CASES:
             user_signed.append(build(nonce, is_mainnet, **extra))
 
+    # Kept apart from `l1`, which every binding walks as plain actions: these need the flag.
+    always = []
+    for is_mainnet in (True, False):
+        for name, (core, action) in ALWAYS_PLACE_CASES:
+            nonce = ALWAYS_PLACE_NONCE + len(always)
+            always.append(l1_vector(None, name, is_mainnet, core, action, nonce))
+    for kind in ALWAYS_PLACE_REQUESTS:
+        action, nonce = http_fixture(kind)
+        always.append(l1_vector(None, f"{kind} always_place, HTTP client request", False,
+                                kind, action, nonce))
+
     out = {
         "generatedBy": "trading/tests/parity/generate-trading-vectors.py (hyperliquid-python-sdk)",
         "regenerateWith": "just parity::python-update",
@@ -335,11 +377,13 @@ def main():
             "agentPrivateKey": AGENT_KEY,
             "agentAddress": AGENT.address,
         },
+        "alwaysPlace": always,
         "l1": l1,
         "userSigned": user_signed,
     }
     json.dump(out, sys.stdout, indent=2)
     sys.stdout.write("\n")
+    print(f"alwaysPlace {len(always)}", file=sys.stderr)
     print(f"l1          {len(l1)}", file=sys.stderr)
     print(f"userSigned  {len(user_signed)}", file=sys.stderr)
 
@@ -347,7 +391,12 @@ def main():
 def check_mobile():
     """Verify signing outputs for frozen mobile inputs using the Python reference."""
     directory = Path(__file__).parent / "hip4" / "vectors"
-    for row in json.loads((directory / "l1-actions.json").read_text())["vectors"]:
+    rows = [
+        row
+        for name in ("l1-actions.json", "modify-always-place.json")
+        for row in json.loads((directory / name).read_text())["vectors"]
+    ]
+    for row in rows:
         action, nonce, vault, mainnet = (row[k] for k in ("action", "nonce", "vaultAddress", "isMainnet"))
         hashed = action_hash(action, vault, nonce, None)
         digest = typed_digest(l1_payload(construct_phantom_agent(hashed, mainnet)))

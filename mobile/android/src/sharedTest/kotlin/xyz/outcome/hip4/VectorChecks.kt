@@ -29,10 +29,13 @@ object VectorChecks {
     const val HIP4_USER_SIGNED = 12
     const val HIP4_PRICES = 53
     const val HIP4_SEND_TO_EVM = 11
-    const val TOTAL = PYTHON_L1 + PYTHON_USER_SIGNED + HIP4_L1 + HIP4_USER_SIGNED + HIP4_PRICES + HIP4_SEND_TO_EVM
+    /** `modify` with `alwaysPlace`: Python's core-built ones (4) and hip4's (4). */
+    const val ALWAYS_PLACE = 8
+    const val TOTAL =
+        PYTHON_L1 + PYTHON_USER_SIGNED + HIP4_L1 + HIP4_USER_SIGNED + HIP4_PRICES + HIP4_SEND_TO_EVM + ALWAYS_PLACE
 
     /**
-     * Every vector of the five files, read through [read] (a file name to its text). Returns
+     * Every vector of the six files, read through [read] (a file name to its text). Returns
      * the number of vectors checked; a file with another count than its generator's fails.
      */
     fun runAll(read: (String) -> String): Int {
@@ -91,6 +94,26 @@ object VectorChecks {
         }
         assertEquals("send-to-evm.json", HIP4_SEND_TO_EVM, sendToEvm.size)
         total += sendToEvm.size
+
+        // `modify` with `alwaysPlace`: built with the flag, `a: true` last; signed to the
+        // reference. Python's HTTP-client requests have no core input and are not binding actions.
+        val alwaysPlaceFile = JSONObject(read("modify-always-place.json"))
+        val alwaysPlace = objects(python, "alwaysPlace").filter { it.has("coreInput") } +
+            objects(alwaysPlaceFile, "vectors")
+        withAgentKey(python) { key -> alwaysPlace.forEach { checkL1(it, key) } }
+        for (vector in alwaysPlace) {
+            val core = obj(vector, "coreInput")
+            val order = orderInput(obj(core, "order"))
+            val oid = uint64(core, "oid")
+            val built = buildModifyAction(oid, order, alwaysPlace = true)
+            assertTrue("${string(vector, "name")}: a last", built.endsWith(",\"a\":true}"))
+            // Off, the default: the same text as a call without the argument, and no `a`.
+            val plain = buildModifyAction(oid, order, alwaysPlace = false)
+            assertEquals(buildModifyAction(oid, order), plain)
+            assertEquals(built.removeSuffix(",\"a\":true}") + "}", plain)
+        }
+        assertEquals("alwaysPlace vectors", ALWAYS_PLACE, alwaysPlace.size)
+        total += alwaysPlace.size
 
         return total
     }
@@ -269,7 +292,13 @@ object VectorChecks {
         "cancel" -> buildCancelAction(
             objects(core, "cancels").map { CancelInput(uint64(it, "asset"), uint64(it, "oid")) },
         )
-        "modify" -> buildModifyAction(uint64(core, "oid"), orderInput(obj(core, "order")))
+        "modify" -> if (core.has("alwaysPlace")) {
+            // Written only as `true`; absent means off.
+            assertTrue("alwaysPlace is true", bool(core, "alwaysPlace"))
+            buildModifyAction(uint64(core, "oid"), orderInput(obj(core, "order")), alwaysPlace = true)
+        } else {
+            buildModifyAction(uint64(core, "oid"), orderInput(obj(core, "order")))
+        }
         "setReferrer" -> buildSetReferrer(string(core, "code"))
         "agentSetAbstraction" -> buildAgentSetAbstraction(
             when (val abstraction = string(core, "abstraction")) {

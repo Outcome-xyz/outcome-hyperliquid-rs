@@ -1791,17 +1791,37 @@ public func buildCancelAction(cancels: [CancelInput])throws  -> String  {
 /**
  * Builds a `modify` action that replaces order `oid`, and returns its wire JSON.
  *
+ * `alwaysPlace` (default `false`; off, the action is the same as before the flag existed)
+ * sets Hyperliquid's `always_place` flag, `a: true` as the last key. Without it Hyperliquid
+ * turns a `Gtc` replacement into post only, so an edit that crosses the book is refused; on
+ * mainnet, such an edit onto the best ask was refused as post only and the original order
+ * was cancelled. With it the replacement is placed as given:
+ * an edit onto the market price fills.
+ *
+ * Hyperliquid replies to a successful modify, one that fills included, with only
+ * `{"status":"ok","response":{"type":"default"}}`: no new order id and no fill. Every modify
+ * gives the order a new exchange id. Set a fresh `cloid` on the replacement and look it up by
+ * that cloid with Hyperliquid's `orderStatus` info request for its id and state. A refused
+ * modify can still have cancelled the original.
+ *
+ * With `alwaysPlace` on, modifying an order that is no longer open (filled, cancelled, or
+ * already replaced by an earlier edit) still places a new order. A second edit before the
+ * new id is fetched, a double tap, or a resend after an error or timeout can leave two live
+ * orders: send one edit per order at a time, and after anything but a confirmed result check
+ * the replacement's cloid, open orders and fills before sending again.
+ *
  * # Errors
  *
  * [`CoreError::InputTooLarge`] if the text is longer than 256 KiB in all; [`CoreError::InvalidInput`]
  * if the order is refused, as for `build_order_action`.
  */
-public func buildModifyAction(oid: UInt64, order: OrderInput)throws  -> String  {
+public func buildModifyAction(oid: UInt64, order: OrderInput, alwaysPlace: Bool = false)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_outcome_hip4_uniffi_fn_func_build_modify_action(
         FfiConverterUInt64.lower(oid),
-        FfiConverterTypeOrderInput_lower(order),uniffiCallStatus
+        FfiConverterTypeOrderInput_lower(order),
+        FfiConverterBool.lower(alwaysPlace),uniffiCallStatus
     )
 })
 }
@@ -2037,7 +2057,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() != 17498) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 49409) {
+    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 56087) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() != 9141) {

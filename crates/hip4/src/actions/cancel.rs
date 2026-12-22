@@ -57,13 +57,31 @@ impl CancelAction {
     }
 }
 
-/// The `modify` action: `{type, oid, order}`, replacing one resting order.
+/// Hyperliquid's `always_place` flag on a modify: the wire key `a`, written only as `true`.
+///
+/// Hyperliquid wants the key left out rather than sent as `false`, so there is no value
+/// for "off": the field holding it is `None`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct AlwaysPlace;
+
+impl Serialize for AlwaysPlace {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool(true)
+    }
+}
+
+/// The `modify` action: `{type, oid, order, a?}`, replacing one resting order.
+///
+/// `a` (Hyperliquid's `always_place`) is off by default and then left out, so the action
+/// signs exactly as it did before the flag existed. See [`Self::always_place`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ModifyAction {
     #[serde(rename = "type")]
     kind: ModifyTag,
     oid: u64,
     order: Order,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a: Option<AlwaysPlace>,
 }
 
 impl ModifyAction {
@@ -79,7 +97,34 @@ impl ModifyAction {
             kind: ModifyTag,
             oid,
             order,
+            a: None,
         })
+    }
+
+    /// Sets Hyperliquid's `always_place` flag: the wire key `a: true`, written last.
+    ///
+    /// Off by default. Without it Hyperliquid turns a `Gtc` replacement into `Alo`
+    /// (post only), so an edit that crosses the book is refused; on mainnet, such an edit
+    /// onto the best ask was refused as post only and the original order was cancelled.
+    /// With it the replacement is placed as given: an edit onto
+    /// the market price fills, and the new order is placed even if cancelling the original
+    /// failed (if the original filled just before, the replacement is still placed).
+    ///
+    /// So with it on, modifying an order that is no longer open (filled, cancelled, or
+    /// already replaced: every modify gives a new exchange ID) still places a new order,
+    /// which can leave two live orders, and so can a resend after an error or a bare
+    /// acknowledgement. Give the replacement a fresh client ID, send one modify per order at
+    /// a time, and look the replacement up by that client ID before sending again.
+    #[must_use]
+    pub fn always_place(mut self) -> Self {
+        self.a = Some(AlwaysPlace);
+        self
+    }
+
+    /// Whether [`Self::always_place`] is set.
+    #[must_use]
+    pub fn is_always_place(&self) -> bool {
+        self.a.is_some()
     }
 
     /// The exchange id of the order being replaced.

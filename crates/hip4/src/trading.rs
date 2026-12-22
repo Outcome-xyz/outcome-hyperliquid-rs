@@ -412,6 +412,41 @@ impl BatchOrder {
     }
 }
 
+/// Options for [`ExchangeClient::modify_order_with`] and [`ExchangeClient::modify_orders_with`].
+///
+/// The default is what [`ExchangeClient::modify_order`] and [`ExchangeClient::modify_orders`]
+/// send: every flag off, and the request signs exactly as it did before the flags existed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ModifyOptions {
+    /// Hyperliquid's `always_place`, the wire key `a: true` written last in the action; off
+    /// by default, and then left out of the action.
+    ///
+    /// Without it Hyperliquid turns a good-til-cancelled replacement into post only, so an
+    /// edit that crosses the book is refused; on mainnet, such an edit onto the best ask
+    /// was refused as post only and the original order was cancelled. With it the replacement is placed as given: an edit onto the market price
+    /// fills, and the new order is placed even if cancelling the original failed (if the
+    /// original filled just before, the replacement is still placed).
+    ///
+    /// So with it on, a modify of an order that is no longer open (filled, cancelled, or
+    /// already replaced by an earlier modify; every modify gives the order a new exchange
+    /// ID) still places a new order, which can leave two live orders. A second edit sent before the new ID is fetched, a
+    /// double tap, or a resend after an error, `Unconfirmed` or `Ok(None)` all do this. Send
+    /// one modify per order at a time, give every replacement a fresh client ID, and after
+    /// anything but a confirmed result look up the replacement by that client ID
+    /// ([`InfoClient::order_status`](crate::read::InfoClient::order_status)), and check open orders and fills, before sending again.
+    pub always_place: bool,
+}
+
+impl ModifyOptions {
+    /// Sets [`Self::always_place`].
+    #[must_use]
+    pub fn with_always_place(mut self, always_place: bool) -> Self {
+        self.always_place = always_place;
+        self
+    }
+}
+
 impl ExchangeClient {
     /// Sign and place one limit order. Reconcile unconfirmed writes using the original ID.
     /// # Errors
@@ -717,16 +752,55 @@ impl ExchangeClient {
     }
 
     /// Amend an existing exchange order ID in one signed request. Supply the complete
-    /// replacement terms and persist the replacement client ID before submitting.
-    /// A receipt contains the exchange-reported ID, which can differ from the original.
-    /// An acknowledgement without a receipt returns `Ok(None)`; query the replacement
-    /// client ID and check the original order before deciding on any further action.
+    /// replacement terms and persist the replacement client ID before submitting. The
+    /// replacement needs a client ID never used before on the account, not the original's:
+    /// it is how the two are told apart afterwards.
+    /// Hyperliquid answers a successful modify, one that fills included, with a bare
+    /// acknowledgement, so the normal result is `Ok(None)`; a receipt is parsed only if a
+    /// reply carries one. Every modify gives the order a new exchange ID: look the
+    /// replacement up by its client ID ([`InfoClient::order_status`](crate::read::InfoClient::order_status)) for that ID and its state, and use it for
+    /// the next modify or cancel.
+    /// Sends the default [`ModifyOptions`]; see [`Self::modify_order_with`].
     /// # Errors
-    /// Returns signer, rejection and unconfirmed submission errors. Never retries.
+    /// Returns signer, rejection and unconfirmed submission errors. Never retries. A
+    /// [`ExchangeError::Rejected`] modify can still have cancelled the original (observed on
+    /// mainnet for a crossing edit refused as post only); check the original and the
+    /// replacement before acting.
     pub fn modify_order(
         &self,
         oid: u64,
         replacement: &LimitOrder,
+        context: Context,
+        signer: Address,
+        sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
+    ) -> Result<Option<OrderReceipt>, ExchangeError> {
+        self.modify_order_with(
+            oid,
+            replacement,
+            ModifyOptions::default(),
+            context,
+            signer,
+            sign,
+        )
+    }
+
+    /// [`Self::modify_order`] with [`ModifyOptions`], such as
+    /// [`ModifyOptions::always_place`].
+    /// Hyperliquid answers a successful modify, one that fills included, with a bare
+    /// acknowledgement, so this normally returns `Ok(None)`: look the replacement up by its
+    /// client ID to learn whether it rests or filled.
+    /// With [`ModifyOptions::always_place`], never resend after an error, `Unconfirmed` or
+    /// `Ok(None)` before that lookup, and never modify an exchange ID an earlier modify
+    /// already replaced: either can leave two live orders.
+    /// # Errors
+    /// Returns signer, rejection and unconfirmed submission errors. Never retries. A
+    /// [`ExchangeError::Rejected`] modify can still have cancelled the original and, with
+    /// `always_place`, placed the replacement; check both before acting.
+    pub fn modify_order_with(
+        &self,
+        oid: u64,
+        replacement: &LimitOrder,
+        options: ModifyOptions,
         context: Context,
         signer: Address,
         sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
@@ -736,7 +810,11 @@ impl ExchangeClient {
                 "builder fees apply only to placement",
             ));
         }
-        let action = json!({"type":"modify","oid":oid,"order":replacement.wire()});
+        // Key order is wire order (`serde_json/preserve_order`): `a` goes last.
+        let mut action = json!({"type":"modify","oid":oid,"order":replacement.wire()});
+        if options.always_place {
+            action["a"] = json!(true);
+        }
         self.send_then("modify", &action, context, signer, sign, |reply| {
             let Some(reply) = crate::exchange::checked_reply(reply)? else {
                 return Ok(None);
@@ -756,15 +834,37 @@ impl ExchangeClient {
 
     /// Amend multiple resting orders in one signed request. Each pair contains the
     /// original exchange order ID and the complete replacement with its fresh client ID.
-    /// Returned entry results follow input order. A bare acknowledgement returns
-    /// `Ok(None)`: look up each replacement client ID and inspect the originals.
-    /// Empty input performs no write.
+    /// Returned entry results follow input order. A bare acknowledgement, Hyperliquid's
+    /// usual reply even when entries fill, returns `Ok(None)`: look up each replacement
+    /// client ID (each gets a new exchange ID) and inspect the originals.
+    /// Empty input performs no write. Sends the default [`ModifyOptions`]; see
+    /// [`Self::modify_orders_with`].
     /// # Errors
     /// Rejects duplicate originals or replacement client IDs before signing.
     /// Request-level failures and mismatched status counts are outer errors.
     pub fn modify_orders(
         &self,
         amendments: &[(u64, LimitOrder)],
+        context: Context,
+        signer: Address,
+        sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
+    ) -> Result<Option<BatchResults<OrderReceipt>>, ExchangeError> {
+        self.modify_orders_with(amendments, ModifyOptions::default(), context, signer, sign)
+    }
+
+    /// [`Self::modify_orders`] with [`ModifyOptions`], applied to the whole batch: with
+    /// [`ModifyOptions::always_place`] the action carries one `a: true`, after `modifies`.
+    /// The flag cannot be set per entry; split the batch to mix. The same cautions as
+    /// [`Self::modify_order_with`] apply to each entry: with the flag, a stale exchange ID in
+    /// the batch places an extra order while the others succeed.
+    /// # Errors
+    /// Rejects duplicate originals or replacement client IDs before signing.
+    /// Request-level failures and mismatched status counts are outer errors. A rejected
+    /// entry or request can still have cancelled originals; look them up before acting.
+    pub fn modify_orders_with(
+        &self,
+        amendments: &[(u64, LimitOrder)],
+        options: ModifyOptions,
         context: Context,
         signer: Address,
         sign: impl FnOnce(B256) -> Result<Signature, Box<dyn std::error::Error + Send + Sync>>,
@@ -793,7 +893,10 @@ impl ExchangeClient {
             }
             modifies.push(json!({"oid":oid,"order":order.wire()}));
         }
-        let action = json!({"type":"batchModify","modifies":modifies});
+        let mut action = json!({"type":"batchModify","modifies":modifies});
+        if options.always_place {
+            action["a"] = json!(true);
+        }
         self.send_then("batchModify", &action, context, signer, sign, |reply| {
             let Some(reply) = reply else {
                 return Ok(None);

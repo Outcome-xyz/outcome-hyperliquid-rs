@@ -159,6 +159,21 @@ fn cancel_modify_referrer_abstraction_json() {
         r#"{"type":"modify","oid":123456789,"order":{"a":100014800,"b":true,"p":"0.2484","s":"25","r":false,"t":{"limit":{"tif":"Ioc"}}}}"#
     );
 
+    assert!(!modify.is_always_place());
+
+    // `a` is the last key, and present only when set.
+    let always = ModifyAction::new(123_456_789, ioc_buy())
+        .unwrap()
+        .always_place();
+    assert!(always.is_always_place());
+    assert_eq!(always.oid(), 123_456_789);
+    assert_eq!(always.order(), &ioc_buy());
+    assert_eq!(
+        json(&always),
+        r#"{"type":"modify","oid":123456789,"order":{"a":100014800,"b":true,"p":"0.2484","s":"25","r":false,"t":{"limit":{"tif":"Ioc"}}},"a":true}"#
+    );
+    assert_eq!(always.clone().always_place(), always, "idempotent");
+
     assert_eq!(
         json(&SetReferrer::new("OUTCOME").unwrap()),
         r#"{"type":"setReferrer","code":"OUTCOME"}"#
@@ -379,7 +394,8 @@ fn msgpack_matches_json_order() {
         }])
         .unwrap(),
     );
-    assert_msgpack_is_json(&ModifyAction::new(BIG_OID, order).unwrap());
+    assert_msgpack_is_json(&ModifyAction::new(BIG_OID, order.clone()).unwrap());
+    assert_msgpack_is_json(&ModifyAction::new(BIG_OID, order).unwrap().always_place());
     assert_msgpack_is_json(&SetReferrer::new("OUTCOME").unwrap());
     assert_msgpack_is_json(&AgentSetAbstraction::new(Abstraction::UnifiedAccount));
 
@@ -419,6 +435,15 @@ fn integers_take_the_smallest_msgpack_width() {
     tail.extend_from_slice(&123_456_789_u32.to_be_bytes());
     assert!(small.ends_with(&tail), "{small:02x?}");
 
+    // `a: true` is the last pair: fixstr "a" then msgpack `true` (0xc3).
+    let always = encode(
+        &ModifyAction::new(BIG_OID, ioc_buy())
+            .unwrap()
+            .always_place(),
+    )
+    .unwrap();
+    assert!(always.ends_with(&[0xa1, b'a', 0xc3]), "{always:02x?}");
+
     // Builder fee 10 is a positive fixint.
     let fee = encode(&Builder::new(BUILDER, 10, vec![]).unwrap()).unwrap();
     assert!(fee.ends_with(&[0xa1, b'f', 0x0a]), "{fee:02x?}");
@@ -429,6 +454,7 @@ const ORDER_JSON: &str = r#"{"type":"order","orders":[{"a":100014800,"b":true,"p
 const NO_BUILDER_JSON: &str = r#"{"type":"order","orders":[{"a":100014800,"b":true,"p":"0.2484","s":"25","r":false,"t":{"limit":{"tif":"Ioc"}}}],"grouping":"na"}"#;
 const CANCEL_JSON: &str = r#"{"type":"cancel","cancels":[{"a":100014800,"o":5000000123}]}"#;
 const MODIFY_JSON: &str = r#"{"type":"modify","oid":5000000123,"order":{"a":100014800,"b":true,"p":"0.2484","s":"25","r":false,"t":{"limit":{"tif":"Ioc"}}}}"#;
+const MODIFY_ALWAYS_PLACE_JSON: &str = r#"{"type":"modify","oid":5000000123,"order":{"a":100014800,"b":true,"p":"0.2484","s":"25","r":false,"t":{"limit":{"tif":"Ioc"}}},"a":true}"#;
 const REFERRER_JSON: &str = r#"{"type":"setReferrer","code":"OUTCOME"}"#;
 const ABSTRACTION_JSON: &str = r#"{"type":"agentSetAbstraction","abstraction":"u"}"#;
 
@@ -567,6 +593,24 @@ fn from_json_round_trips_every_action() {
 }
 
 #[test]
+fn from_json_round_trips_modify_always_place() {
+    let action = AgentAction::Modify(
+        ModifyAction::new(BIG_OID, ioc_buy())
+            .unwrap()
+            .always_place(),
+    );
+    assert_eq!(action.to_json().unwrap(), MODIFY_ALWAYS_PLACE_JSON);
+    let read = AgentAction::from_json(MODIFY_ALWAYS_PLACE_JSON).unwrap();
+    assert_eq!(read, action);
+    assert!(matches!(&read, AgentAction::Modify(m) if m.is_always_place()));
+    assert_eq!(encode(&read).unwrap(), encode(&action).unwrap());
+    // Without the flag the action reads back without it.
+    let plain = AgentAction::from_json(MODIFY_JSON).unwrap();
+    assert!(matches!(&plain, AgentAction::Modify(m) if !m.is_always_place()));
+    assert_ne!(encode(&plain).unwrap(), encode(&action).unwrap());
+}
+
+#[test]
 #[allow(clippy::too_many_lines)]
 fn from_json_refuses_non_wire_json() {
     let order = |from: &str, to: &str| {
@@ -580,6 +624,10 @@ fn from_json_refuses_non_wire_json() {
     let modify = |from: &str, to: &str| {
         assert!(MODIFY_JSON.contains(from), "{from}");
         MODIFY_JSON.replacen(from, to, 1)
+    };
+    let modify_a = |value: &str| {
+        let end = MODIFY_JSON.len() - 1;
+        format!(r#"{},"a":{value}}}"#, &MODIFY_JSON[..end])
     };
     let builder_b = r#""b":"0xab5dbc057628bc18523c4cdfc0e1e2ebdbecb704","f":10"#;
     let subs = |list: &str| {
@@ -880,6 +928,21 @@ fn from_json_refuses_non_wire_json() {
         ("missing grouping", order(r#","grouping":"na""#, ""), "Json"),
         ("missing fee", order(r#","f":10"#, ""), "Json"),
         ("missing oid", modify(r#""oid":5000000123,"#, ""), "Json"),
+        // `a` is sent only as `true`: Hyperliquid wants it left out otherwise.
+        ("modify a false", modify_a("false"), "Json"),
+        ("modify a null", modify_a("null"), "Json"),
+        ("modify a number", modify_a("1"), "Json"),
+        ("modify a string", modify_a(r#""true""#), "Json"),
+        (
+            "modify a twice",
+            MODIFY_ALWAYS_PLACE_JSON.replacen(r#""a":true}"#, r#""a":true,"a":true}"#, 1),
+            "Json",
+        ),
+        (
+            "modify unknown field after a",
+            MODIFY_ALWAYS_PLACE_JSON.replacen(r#""a":true}"#, r#""a":true,"x":1}"#, 1),
+            "Json",
+        ),
         ("missing code", r#"{"type":"setReferrer"}"#.into(), "Json"),
         // Trailing data and shape.
         ("trailing data", format!("{ORDER_JSON} x"), "Json"),
