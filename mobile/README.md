@@ -33,7 +33,7 @@ To edit a resting order, `buildModifyAction(oid:order:alwaysPlace:)` in Swift or
 What to expect after posting a modify:
 
 - A successful modify, one that fills included, replies only `{"status":"ok","response":{"type":"default"}}`: no new order id, no fill. Every modify gives the order a new exchange id.
-- Always set a fresh `cloid` on the replacement, never the original's, and look it up by that cloid (`orderStatus`) for its new id and state (resting or filled). Use that id for the next edit or cancel.
+- Always set a fresh `cloid` on the replacement, never the original's, and look it up by that cloid with Hyperliquid's `orderStatus` info request for its new id and state (resting or filled). Use that id for the next edit or cancel.
 - A refused modify can still have cancelled the original. Check before telling the user the edit failed.
 - With `alwaysPlace` on, the replacement is placed even if the cancel fails: editing an order that is no longer open (filled, cancelled, or already replaced by an earlier edit) places a new order. A second edit before the new id is fetched, a double tap, or a resend after an error, timeout or bare acknowledgement can leave two live orders. Send one edit per order at a time, and after anything but a confirmed result check the replacement's cloid, open orders and fills before sending again.
 

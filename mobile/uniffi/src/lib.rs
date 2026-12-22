@@ -464,8 +464,8 @@ pub fn build_cancel_action(cancels: &[CancelInput]) -> Result<String, CoreError>
 /// Hyperliquid replies to a successful modify, one that fills included, with only
 /// `{"status":"ok","response":{"type":"default"}}`: no new order id and no fill. Every modify
 /// gives the order a new exchange id. Set a fresh `cloid` on the replacement and look it up by
-/// that cloid (`orderStatus`) for its id and state. A refused modify can still have cancelled
-/// the original.
+/// that cloid with Hyperliquid's `orderStatus` info request for its id and state. A refused
+/// modify can still have cancelled the original.
 ///
 /// With `alwaysPlace` on, modifying an order that is no longer open (filled, cancelled, or
 /// already replaced by an earlier edit) still places a new order. A second edit before the

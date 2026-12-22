@@ -1801,8 +1801,8 @@ public func buildCancelAction(cancels: [CancelInput])throws  -> String  {
  * Hyperliquid replies to a successful modify, one that fills included, with only
  * `{"status":"ok","response":{"type":"default"}}`: no new order id and no fill. Every modify
  * gives the order a new exchange id. Set a fresh `cloid` on the replacement and look it up by
- * that cloid (`orderStatus`) for its id and state. A refused modify can still have cancelled
- * the original.
+ * that cloid with Hyperliquid's `orderStatus` info request for its id and state. A refused
+ * modify can still have cancelled the original.
  *
  * With `alwaysPlace` on, modifying an order that is no longer open (filled, cancelled, or
  * already replaced by an earlier edit) still places a new order. A second edit before the
@@ -2057,7 +2057,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_cancel_action() != 17498) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 34169) {
+    if (uniffi_outcome_hip4_uniffi_checksum_func_build_modify_action() != 56087) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_outcome_hip4_uniffi_checksum_func_build_order_action() != 9141) {
