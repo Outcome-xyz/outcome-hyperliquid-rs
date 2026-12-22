@@ -10,8 +10,7 @@
 // nothing leaves the machine and nothing is ever submitted.
 //
 // Usage: HIP4_NODE_MODULES=<dir> node generate-modify-always-place-vectors.mjs > vectors/modify-always-place.json
-// where <dir> is a node_modules folder holding viem 2.48.1 and a build of @outcome.xyz/hip4
-// with `alwaysPlace` (1.7.0; set HIP4_SDK_LABEL to describe a pre-release build).
+// where <dir> is a node_modules folder holding viem 2.48.1 and @outcome.xyz/hip4 1.7.0.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -31,7 +30,11 @@ if (version("viem") !== VIEM) {
   console.error(`viem is ${version("viem")}; the vectors are pinned to ${VIEM}`);
   process.exit(2);
 }
-const SDK = process.env.HIP4_SDK_LABEL ?? version("@outcome.xyz/hip4");
+const SDK = "1.7.0";
+if (version("@outcome.xyz/hip4") !== SDK) {
+  console.error(`hip4 is ${version("@outcome.xyz/hip4")}; the vectors are pinned to ${SDK}`);
+  process.exit(2);
+}
 
 const hip4 = await load("@outcome.xyz/hip4/dist/index.js");
 const { privateKeyToAccount } = await load("viem/_esm/accounts/index.js");

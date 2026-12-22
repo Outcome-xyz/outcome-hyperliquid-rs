@@ -63,35 +63,53 @@ python-update:
     done
     print "review with: git diff"
 
-# Check the withdrawal vectors still match the Outcome web SDK (`@outcome.xyz/hip4`). Needs Node and npm.
+# Check the withdrawal and `always_place` vectors still match the Outcome web SDK (`@outcome.xyz/hip4`). Needs Node and npm.
 hip4-check:
     #!/usr/bin/env zsh
-    # The other hip4 vector files are frozen captures; this one has a committed generator.
+    # The other hip4 vector files are frozen captures; these have committed generators.
     # Pinned, like the Python reference: a red run means the code moved, not the reference.
     set -euo pipefail
-    file=crates/hip4/tests/parity/hip4/vectors/send-to-evm.json
+    # Generator, vector file and the hip4 version it was generated with, in threes.
+    dir=crates/hip4/tests/parity/hip4
+    sets=(
+      generate-send-to-evm-vectors.mjs         send-to-evm.json         1.4.0
+      generate-modify-always-place-vectors.mjs modify-always-place.json 1.7.0
+    )
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
-    print "installing the reference SDK"
-    npm install --silent --no-audit --no-fund --prefix "$work" @outcome.xyz/hip4@1.4.0 viem@2.48.1
-    HIP4_NODE_MODULES="$work/node_modules" node crates/hip4/tests/parity/hip4/generate-send-to-evm-vectors.mjs > "$work/out.json"
-    if diff -q "$file" "$work/out.json" >/dev/null; then
-      print "ok       $file matches the reference"
-    else
-      print -u2 "drifted  $file differs from the reference:"
-      diff "$file" "$work/out.json" >&2 || true
-      exit 1
-    fi
+    drifted=0
+    for generator name version in "${sets[@]}"; do
+      file="$dir/vectors/$name"
+      print "installing hip4 $version"
+      npm install --silent --no-audit --no-fund --prefix "$work/$version" "@outcome.xyz/hip4@$version" viem@2.48.1
+      HIP4_NODE_MODULES="$work/$version/node_modules" node "$dir/$generator" > "$work/$name"
+      if diff -q "$file" "$work/$name" >/dev/null; then
+        print "ok       $file matches the reference"
+      else
+        print -u2 "drifted  $file differs from the reference:"
+        diff "$file" "$work/$name" >&2 || true
+        drifted=1
+      fi
+    done
+    exit "$drifted"
 
-# Rewrite the withdrawal vectors from the Outcome web SDK. Needs Node and npm.
+# Rewrite the withdrawal and `always_place` vectors from the Outcome web SDK. Needs Node and npm.
 hip4-update:
     #!/usr/bin/env zsh
     # Review the diff before committing.
     set -euo pipefail
-    file=crates/hip4/tests/parity/hip4/vectors/send-to-evm.json
+    dir=crates/hip4/tests/parity/hip4
+    sets=(
+      generate-send-to-evm-vectors.mjs         send-to-evm.json         1.4.0
+      generate-modify-always-place-vectors.mjs modify-always-place.json 1.7.0
+    )
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
-    npm install --silent --no-audit --no-fund --prefix "$work" @outcome.xyz/hip4@1.4.0 viem@2.48.1
-    HIP4_NODE_MODULES="$work/node_modules" node crates/hip4/tests/parity/hip4/generate-send-to-evm-vectors.mjs > "$file"
-    print "updated  $file"
+    for generator name version in "${sets[@]}"; do
+      npm install --silent --no-audit --no-fund --prefix "$work/$version" "@outcome.xyz/hip4@$version" viem@2.48.1
+      HIP4_NODE_MODULES="$work/$version/node_modules" node "$dir/$generator" > "$work/$name"
+      # Only after the generator succeeded, so a failed run leaves the file alone.
+      cp "$work/$name" "$dir/vectors/$name"
+      print "updated  $dir/vectors/$name"
+    done
     print "review with: git diff"

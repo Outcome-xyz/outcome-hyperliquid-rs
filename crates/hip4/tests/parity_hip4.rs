@@ -86,7 +86,7 @@ fn hip4_l1_vectors_match() {
     }
 }
 
-/// `trading.modifyOrder` with `alwaysPlace` from a hip4 build that has it: the core writes
+/// `trading.modifyOrder` with `alwaysPlace` from hip4 1.7.0: the core writes
 /// the JSON hip4 posted, `a` last, byte for byte, and hashes it to hip4's hash; and hip4 and
 /// the Python SDK agree on every hash, digest and signature for the same modify and nonce.
 #[test]
@@ -95,10 +95,7 @@ fn hip4_always_place_vectors_match() {
     let python = python_file();
     assert_eq!(file["keys"], python["keys"]);
     assert_eq!(file["viem"], "2.48.1");
-    assert!(
-        file["sdk"].as_str().unwrap().starts_with("1.7.0"),
-        "a hip4 build with alwaysPlace"
-    );
+    assert_eq!(file["sdk"], "1.7.0");
     let vectors = array(&file, "vectors");
     assert_eq!(vectors.len(), ALWAYS_PLACE_COUNT);
     for vector in vectors {

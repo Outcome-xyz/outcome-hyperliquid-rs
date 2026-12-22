@@ -1,7 +1,7 @@
 {
   "generatedBy": "crates/hip4/tests/parity/hip4/generate-modify-always-place-vectors.mjs",
   "regenerateWith": "HIP4_NODE_MODULES=<dir> node crates/hip4/tests/parity/hip4/generate-modify-always-place-vectors.mjs",
-  "sdk": "1.7.0 pre-release (Outcome-xyz/hip4 a79cc48, package version 1.6.0 plus the alwaysPlace changeset)",
+  "sdk": "1.7.0",
   "viem": "2.48.1",
   "note": "Generated offline: no request leaves the machine. Keys are throwaway test keys; never fund them. Do not edit by hand.",
   "keys": {
